@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Заём под BTC</title>
-<meta name="description" content="Калькулятор займа под залог BTC: LTV, цена ликвидации и точка безубытка с живой ценой Bybit.">
+<meta name="description" content="Калькулятор займа под залог BTC: LTV, цена ликвидации и точка безубытка с живой ценой Binance или Bybit.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <style>
 :root{
   /* Одна колонка на телефоне; на широком экране ввод слева, результат справа */
-  --bg:#f5f5f7; --card:#ffffff;
+  --bg:#f5f5f7; --card:#ffffff; --raised:#ffffff;
   --ink:#1d1d1f; --ink2:#6e6e73;
   --line:rgba(60,60,67,.14); --fill:rgba(118,118,128,.12);
   --accent:#0071e3;
@@ -23,7 +23,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#000000; --card:#1c1c1e;
+    --bg:#000000; --card:#1c1c1e; --raised:#636366;
     --ink:#f5f5f7; --ink2:#a1a1a6;
     --line:rgba(84,84,88,.6); --fill:rgba(118,118,128,.26);
     --accent:#2997ff;
@@ -32,7 +32,7 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#000000; --card:#1c1c1e;
+  --bg:#000000; --card:#1c1c1e; --raised:#636366;
   --ink:#f5f5f7; --ink2:#a1a1a6;
   --line:rgba(84,84,88,.6); --fill:rgba(118,118,128,.26);
   --accent:#2997ff;
@@ -106,6 +106,13 @@ section{min-width:0}
 .sw:checked{background:var(--ok-fill)}
 .sw:checked::after{transform:translateX(20px)}
 
+/* Выбор биржи */
+.seg{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:10px;background:var(--fill)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:grid;place-items:center;height:32px;padding:0 12px;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg input:checked + label{background:var(--raised);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
+.seg input:focus-visible + label{outline:2px solid var(--accent);outline-offset:1px}
+
 /* Результат */
 .res > * + *{border-top:1px solid var(--line)}
 .blk{padding:16px;min-width:0}
@@ -125,15 +132,16 @@ section{min-width:0}
 [data-tone="bad"]{color:var(--bad)}
 
 .bar{position:relative;height:8px;margin-top:16px;border-radius:4px;background:var(--fill)}
-.zone{position:absolute;inset:0 0 0 auto;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--bad-fill) 26%,transparent)}
+.zone{position:absolute;inset:0 0 0 auto;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--bad-fill) 30%,transparent)}
+.zone2{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--warn-fill) 30%,transparent)}
 .fill{position:absolute;inset:0 auto 0 0;max-width:100%;border-radius:4px;background:var(--ok-fill);transition:width .25s ease,background-color .25s ease}
 .fill[data-tone="warn"]{background:var(--warn-fill)}
 .fill[data-tone="bad"]{background:var(--bad-fill)}
 .tick,.ghost{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px}
 .tick{background:var(--ink)}
-.ghost{background:var(--ink2);transition:left .25s ease}
-.legend{position:relative;height:18px;margin-top:8px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
-.legend span{position:absolute;top:0;transform:translateX(-100%);white-space:nowrap}
+.tick2{background:var(--ink2)}
+.ghost{top:-2px;bottom:auto;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink2);border:2px solid var(--card);transition:left .25s ease}
+.legend{min-height:18px;margin-top:8px;font-size:13px;color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
 
 .foot{margin:12px 0 0;padding:0 16px;font-size:12px;line-height:1.4;color:var(--ink2)}
 
@@ -165,6 +173,34 @@ section{min-width:0}
       <button class="src" id="srcBtn" type="button" data-s="wait"><span class="dot"></span><span id="srcTxt">Bybit</span></button>
     </header>
 
+    <section aria-labelledby="h-ex">
+      <h2 class="h" id="h-ex">Биржа
+        <button class="i" type="button" aria-expanded="false" aria-controls="n-ex" aria-label="Пояснение: биржа и её пороги"><svg aria-hidden="true"><use href="#ic-i"/></svg></button></h2>
+      <div class="card">
+        <div class="row">
+          <div class="row-main">
+            <div class="seg" role="radiogroup" aria-label="Биржа">
+              <input type="radio" name="ex" id="ex-binance" value="binance"><label for="ex-binance">Binance</label>
+              <input type="radio" name="ex" id="ex-bybit" value="bybit"><label for="ex-bybit">Bybit</label>
+            </div>
+          </div>
+          <p class="note" id="n-ex" hidden></p>
+        </div>
+        <div class="row">
+          <div class="row-main">
+            <label for="mc">Маржин-колл, %</label>
+            <input class="field" id="mc" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-main">
+            <label for="liq">Ликвидация, %</label>
+            <input class="field" id="liq" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section aria-labelledby="h-pos">
       <h2 class="h" id="h-pos">Позиция <span class="tag" id="exTag">Пример</span></h2>
       <div class="card">
@@ -195,14 +231,6 @@ section{min-width:0}
             <input class="field" id="own" type="text" inputmode="decimal" autocomplete="off">
           </div>
           <p class="note" id="n-own" hidden>Сколько BTC было ваших до займов: первый залог и всё, что довнесли позже. Безубыток считается так, чтобы после закрытия долга осталось столько же.</p>
-        </div>
-        <div class="row">
-          <div class="row-main">
-            <span class="lbl"><label for="liq">Порог LTV, %</label>
-              <button class="i" type="button" aria-expanded="false" aria-controls="n-liq" aria-label="Пояснение: порог LTV"><svg aria-hidden="true"><use href="#ic-i"/></svg></button></span>
-            <input class="field" id="liq" type="text" inputmode="decimal" autocomplete="off">
-          </div>
-          <p class="note" id="n-liq" hidden>LTV, при котором площадка принудительно продаёт залог. Точное значение есть на странице займа: Liquidation LTV.</p>
         </div>
       </div>
     </section>
@@ -240,16 +268,25 @@ section{min-width:0}
           <div class="big" id="ltv">—</div>
           <div class="was" id="ltvWas" hidden></div>
           <div class="bar" aria-hidden="true">
+            <div class="zone2" id="zone2"></div>
             <div class="zone" id="zone"></div>
             <div class="fill" id="fill"></div>
-            <div class="ghost" id="ghost" hidden></div>
+            <div class="tick tick2" id="tick2"></div>
             <div class="tick" id="tick"></div>
+            <div class="ghost" id="ghost" hidden></div>
           </div>
-          <div class="legend"><span id="lim"></span></div>
-          <p class="note" id="n-ltv" hidden>Долг, делённый на стоимость залога. Чем ближе к порогу, тем ближе ликвидация.</p>
+          <div class="legend" id="lim"></div>
+          <p class="note" id="n-ltv" hidden>Долг, делённый на стоимость залога. Чем ближе к порогам, тем ближе маржин-колл и ликвидация.</p>
         </div>
 
         <div class="duo">
+          <div class="blk">
+            <span class="lbl">Маржин-колл
+              <button class="i" type="button" aria-expanded="false" aria-controls="n-mcp" aria-label="Пояснение: цена маржин-колла"><svg aria-hidden="true"><use href="#ic-i"/></svg></button></span>
+            <div class="big" id="mcP">—</div>
+            <div class="sub" id="mcSub"></div>
+            <div class="was" id="mcWas" hidden></div>
+          </div>
           <div class="blk">
             <span class="lbl">Ликвидация
               <button class="i" type="button" aria-expanded="false" aria-controls="n-liqp" aria-label="Пояснение: цена ликвидации"><svg aria-hidden="true"><use href="#ic-i"/></svg></button></span>
@@ -257,14 +294,16 @@ section{min-width:0}
             <div class="sub" id="liqSub"></div>
             <div class="was" id="liqWas" hidden></div>
           </div>
-          <div class="blk">
-            <span class="lbl">Безубыток
-              <button class="i" type="button" aria-expanded="false" aria-controls="n-be" aria-label="Пояснение: безубыток"><svg aria-hidden="true"><use href="#ic-i"/></svg></button></span>
-            <div class="big" id="be">—</div>
-            <div class="sub" id="beSub"></div>
-            <div class="was" id="beWas" hidden></div>
-          </div>
-          <p class="note" id="n-liqp" hidden>Ликвидация наступит при цене BTC, на которой LTV дойдёт до порога. Считается как долг ÷ (BTC в залоге × порог).</p>
+          <p class="note" id="n-mcp" hidden>Маржин-колл наступит при цене BTC, на которой LTV дойдёт до порога маржин-колла: биржа попросит добавить залог или погасить часть долга. Считается как долг ÷ (BTC в залоге × порог).</p>
+          <p class="note" id="n-liqp" hidden>Ликвидация наступит при цене BTC, на которой LTV дойдёт до порога ликвидации: биржа продаст залог. Считается как долг ÷ (BTC в залоге × порог).</p>
+        </div>
+
+        <div class="blk">
+          <span class="lbl">Безубыток
+            <button class="i" type="button" aria-expanded="false" aria-controls="n-be" aria-label="Пояснение: безубыток"><svg aria-hidden="true"><use href="#ic-i"/></svg></button></span>
+          <div class="big" id="be">—</div>
+          <div class="sub" id="beSub"></div>
+          <div class="was" id="beWas" hidden></div>
           <p class="note" id="n-be" hidden>Безубыток наступит при цене BTC, на которой продажа купленных на заём монет гасит весь долг, а свои BTC остаются целыми. Считается как долг ÷ (BTC в залоге + BTC вне залога − свои BTC).</p>
         </div>
 
@@ -276,7 +315,7 @@ section{min-width:0}
           <p class="note" id="n-left" hidden>Сколько BTC останется всего, если по текущей цене продать часть монет и погасить весь долг.</p>
         </div>
       </div>
-      <p class="foot">Без комиссий и будущих процентов. Цена: спот BTC/USDT на Bybit.</p>
+      <p class="foot">Без комиссий и будущих процентов. Цена: спот BTC/USDT на <span id="footSrc">Binance</span>. Биржа считает LTV по своей индексной цене, она может немного отличаться.</p>
     </section>
   </div>
 </main>
@@ -286,24 +325,55 @@ section{min-width:0}
   'use strict';
   const $ = id => document.getElementById(id);
   const KEY = 'btc-loan-v2';
-  const API = 'https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT';
 
-  // Состояние. Значения по умолчанию служат примером, пока человек не введёт свои.
-  const S = { btc: 1.8, free: 0.6, debt: 40000, own: 2, liq: 85, buy: 0, back: false, src: 'live', manual: null, touched: false };
+  // Биржи: источник цены и пороги LTV из официальных справок (сверено 07.12.2026).
+  // init: до какого LTV биржа даёт занять, mc: маржин-колл, liq: ликвидация.
+  const EX = {
+    binance: {
+      name: 'Binance', init: 78, mc: 85, liq: 91,
+      urls: ['https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT', 'https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT'],
+      pick: j => j.price,
+      note: 'Binance Flexible Loan: занять можно до LTV 78 %, маржин-колл на 85 %, ликвидация на 91 %. По справке Binance на 07.12.2026. Если у вас другие условия, поправьте числа.'
+    },
+    bybit: {
+      name: 'Bybit', init: 80, mc: 85, liq: 95,
+      urls: ['https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT'],
+      pick: j => j.result.list[0].lastPrice,
+      note: 'Bybit Crypto Loans: занять можно до LTV 80 %, маржин-колл на 85 %. На 93 % начинается отсрочка 24 часа, на 95 % залог продаётся сразу. По справке Bybit на 07.12.2026. Если у вас другие условия, поправьте числа.'
+    }
+  };
+
+  // Состояние. Числа позиции по умолчанию служат примером, пока человек не введёт свои.
+  // lv хранит пороги по каждой бирже; mc и liq — пороги выбранной.
+  const S = {
+    btc: 1.8, free: 0.6, debt: 40000, own: 2,
+    ex: 'binance', mc: null, liq: null,
+    lv: Object.fromEntries(Object.keys(EX).map(k => [k, { mc: EX[k].mc, liq: EX[k].liq }])),
+    buy: 0, back: false, src: 'live', manual: null, touched: false
+  };
 
   const isNum = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  const isLv = v => v === null || (isNum(v) && v <= 100);
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d && typeof d === 'object') {
-      for (const k of ['btc', 'debt', 'liq']) if (isNum(d[k]) || d[k] === null) S[k] = d[k];
+      for (const k of ['btc', 'debt']) if (isNum(d[k]) || d[k] === null) S[k] = d[k];
       for (const k of ['free', 'own']) if (isNum(d[k])) S[k] = d[k];
+      if (Object.prototype.hasOwnProperty.call(EX, d.ex)) {
+        S.ex = d.ex;
+        for (const k of Object.keys(EX)) {
+          const v = d.lv && d.lv[k];
+          if (v && isLv(v.mc) && isLv(v.liq)) S.lv[k] = { mc: v.mc, liq: v.liq };
+        }
+      }
       if (d.src === 'manual' && isNum(d.manual) && d.manual > 0) { S.src = 'manual'; S.manual = d.manual; }
       S.touched = d.touched === true;
     }
   } catch (e) {}
+  S.mc = S.lv[S.ex].mc; S.liq = S.lv[S.ex].liq;
   const save = () => {
     try {
-      const { buy, back, ...keep } = S;
+      const { buy, back, mc, liq, ...keep } = S;
       localStorage.setItem(KEY, JSON.stringify(keep));
     } catch (e) {}
   };
@@ -344,12 +414,13 @@ section{min-width:0}
   };
   const showPrice = () => { priceEl.value = price > 0 ? (S.src === 'manual' ? f2 : f0).format(price) : ''; sizePrice(); };
   const showSrc = () => {
-    const s = S.src === 'manual' ? 'manual' : live;
+    const s = S.src === 'manual' ? 'manual' : live, name = EX[S.ex].name;
     srcBtn.dataset.s = s;
-    $('srcTxt').textContent = s === 'manual' ? 'Вручную' : s === 'error' ? 'Нет связи' : 'Bybit';
-    srcBtn.setAttribute('aria-label', s === 'manual' ? 'Цена введена вручную. Вернуть цену Bybit' : 'Цена с Bybit. Ввести вручную');
+    $('srcTxt').textContent = s === 'manual' ? 'Вручную' : s === 'error' ? 'Нет связи' : name;
+    srcBtn.setAttribute('aria-label', s === 'manual' ? 'Цена введена вручную. Вернуть цену ' + name : 'Цена с ' + name + '. Ввести вручную');
     $('top').classList.toggle('edit', s === 'manual' || s === 'error');
   };
+  const showEx = () => { $('n-ex').textContent = EX[S.ex].note; $('footSrc').textContent = EX[S.ex].name; };
   priceEl.addEventListener('input', () => {
     S.src = 'manual';
     S.manual = price = parse(priceEl.value);
@@ -368,44 +439,72 @@ section{min-width:0}
     save();
   });
 
-  let busy = false;
+  async function fetchPrice(ex) {
+    let err = new Error('no source');
+    for (const url of EX[ex].urls) {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 8000);
+      try {
+        const r = await fetch(url, { signal: ac.signal, cache: 'no-store' });
+        const v = parseFloat(EX[ex].pick(await r.json()));
+        if (v > 0) return v;
+        err = new Error('no price');
+      } catch (e) {
+        err = e;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw err;
+  }
+  const busy = {};
   async function tick() {
-    if (S.src !== 'live' || document.hidden || busy) return;
-    busy = true;
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 8000);
+    const ex = S.ex;
+    if (S.src !== 'live' || document.hidden || busy[ex]) return;
+    busy[ex] = true;
     try {
-      const r = await fetch(API, { signal: ac.signal, cache: 'no-store' });
-      const j = await r.json();
-      const v = parseFloat(j && j.result && j.result.list && j.result.list[0] && j.result.list[0].lastPrice);
-      if (!(v > 0)) throw new Error('no price');
-      if (S.src === 'live') {
+      const v = await fetchPrice(ex);
+      if (S.src === 'live' && S.ex === ex) {
         live = 'live'; price = v;
         if (document.activeElement !== priceEl) showPrice();
         showSrc(); render();
       }
     } catch (e) {
-      if (S.src === 'live') { live = 'error'; showSrc(); }
+      if (S.src === 'live' && S.ex === ex) { live = 'error'; showSrc(); }
     } finally {
-      clearTimeout(timer); busy = false;
+      busy[ex] = false;
     }
   }
 
   // Поля ввода
-  const FIELDS = { btc: [f8, null], free: [f8, 0], debt: [f2, null], own: [f8, 0], liq: [f2, null], buy: [f8, 0] };
+  const FIELDS = { btc: [f8, null], free: [f8, 0], debt: [f2, null], own: [f8, 0], mc: [f2, null], liq: [f2, null], buy: [f8, 0] };
+  const show = {};
   for (const k of Object.keys(FIELDS)) {
-    const el = $(k), [fmt, empty] = FIELDS[k];
-    const show = () => { el.value = S[k] === null ? '' : fmt.format(S[k]); };
-    show();
+    const el = $(k), [fmt, empty] = FIELDS[k], isLevel = k === 'mc' || k === 'liq';
+    show[k] = () => { el.value = S[k] === null ? '' : fmt.format(S[k]); };
+    show[k]();
     el.addEventListener('input', () => {
       let v = parse(el.value);
-      if (k === 'liq' && v !== null) v = Math.min(v, 100);
+      if (isLevel && v !== null) v = Math.min(v, 100);
       S[k] = v === null ? empty : v;
-      if (k !== 'buy') S.touched = true;
+      if (isLevel) S.lv[S.ex][k] = S[k];
+      else if (k !== 'buy') S.touched = true;
       render(); save();
     });
     el.addEventListener('focus', () => el.select());
-    el.addEventListener('blur', show);
+    el.addEventListener('blur', show[k]);
+  }
+
+  // Выбор биржи: меняет источник цены и подставляет её пороги
+  for (const r of document.querySelectorAll('input[name="ex"]')) {
+    r.checked = r.value === S.ex;
+    r.addEventListener('change', () => {
+      if (!r.checked) return;
+      S.ex = r.value; S.mc = S.lv[S.ex].mc; S.liq = S.lv[S.ex].liq;
+      show.mc(); show.liq();
+      if (S.src === 'live') live = 'wait';
+      showSrc(); showEx(); render(); save(); tick();
+    });
   }
 
   // Ползунок докупки: от нуля до удвоения всех BTC, в залоге и вне его
@@ -443,15 +542,17 @@ section{min-width:0}
   });
 
   // Расчёт. coll: BTC в залоге, total: все BTC вместе с выведенными, debt: долг
+  const mcOn = () => S.mc > 0 && S.mc <= S.liq;
   function position(coll, total, debt) {
     const ltv = debt / (coll * price);
     const liqP = debt / (coll * S.liq / 100);
+    const mcP = mcOn() ? debt / (coll * S.mc / 100) : null;
     const bought = total - S.own;
     let be = null, why = '';
     if (debt <= 0) why = 'paid';
     else if (bought <= 1e-12) why = 'short';
     else be = debt / bought;
-    return { ltv, liqP, be, why };
+    return { ltv, liqP, mcP, be, why };
   }
 
   function render() {
@@ -463,12 +564,19 @@ section{min-width:0}
     $('backRow').hidden = !(free > 0);
     $('backLbl').textContent = 'Вернуть в залог ' + f3.format(free) + ' BTC';
 
-    const L = S.liq, buy = S.buy || 0, ret = S.back ? free : 0;
+    const L = S.liq, M = mcOn() ? S.mc : null;
+    const buy = S.buy || 0, ret = S.back ? free : 0;
     const Lc = Math.min(L || 0, 100);
     $('tick').style.left = Lc + '%';
     $('zone').style.width = (100 - Lc) + '%';
-    $('lim').style.left = 'max(' + Lc + '%, 5.6em)';
-    $('lim').textContent = L > 0 ? 'порог ' + f2.format(L) + ' %' : '';
+    $('tick2').hidden = $('zone2').hidden = M === null;
+    if (M !== null) {
+      $('tick2').style.left = M + '%';
+      $('zone2').style.left = M + '%';
+      $('zone2').style.width = (Lc - M) + '%';
+    }
+    $('lim').textContent = !(L > 0) ? ''
+      : (M !== null ? 'маржин-колл ' + f2.format(M) + ' % · ' : '') + 'ликвидация ' + f2.format(L) + ' %';
 
     const ready = S.btc > 0 && S.debt !== null && L > 0 && price > 0;
     const on = ready && (buy > 0 || ret > 0);
@@ -476,12 +584,13 @@ section{min-width:0}
       : buy > 0 && ret > 0 ? 'После докупки и возврата'
       : buy > 0 ? 'После докупки' : 'После возврата в залог';
 
+    const cap = $('buyCap');
     if (!ready) {
-      set('ltv', '—', ''); set('liqP', '—'); set('be', '—'); set('left', '—', '');
-      set('liqSub', '', ''); set('beSub', ''); set('leftSub', '');
-      for (const id of ['ltvWas', 'liqWas', 'beWas']) was(id, false);
+      set('ltv', '—', ''); set('mcP', '—'); set('liqP', '—'); set('be', '—'); set('left', '—', '');
+      set('mcSub', '', ''); set('liqSub', '', ''); set('beSub', ''); set('leftSub', '');
+      for (const id of ['ltvWas', 'mcWas', 'liqWas', 'beWas']) was(id, false);
       $('fill').style.width = '0%'; $('ghost').hidden = true;
-      $('buyCap').textContent = 'Покупка на заём по текущей цене.';
+      cap.textContent = 'Покупка на заём по текущей цене.';
       return;
     }
 
@@ -492,25 +601,28 @@ section{min-width:0}
     const aft = on ? position(coll2, total + buy, debt2) : now;
 
     // LTV
-    const r = aft.ltv * 100 / L;
-    const tone = r >= 0.94 ? 'bad' : r >= 0.8 ? 'warn' : 'ok';
-    set('ltv', pct(aft.ltv * 100), tone);
-    $('fill').style.width = Math.min(100, aft.ltv * 100) + '%';
+    const ltvP = aft.ltv * 100;
+    const tone = M !== null
+      ? (ltvP >= M ? 'bad' : ltvP >= 0.85 * M ? 'warn' : 'ok')
+      : (ltvP >= 0.94 * L ? 'bad' : ltvP >= 0.8 * L ? 'warn' : 'ok');
+    set('ltv', pct(ltvP), tone);
+    $('fill').style.width = Math.min(100, ltvP) + '%';
     $('fill').dataset.tone = tone;
-    was('ltvWas', on, pct(now.ltv * 100), pct(aft.ltv * 100));
+    was('ltvWas', on, pct(now.ltv * 100), pct(ltvP));
     $('ghost').hidden = $('ltvWas').hidden;
     $('ghost').style.left = Math.min(100, now.ltv * 100) + '%';
 
-    // Ликвидация
-    const liqText = p => p.liqP > 0 ? usd(p.liqP) : '—';
-    set('liqP', liqText(aft));
-    if (aft.liqP > 0) {
-      const over = aft.liqP >= price;
-      set('liqSub', over ? 'выше текущей цены' : rel(aft.liqP, price), over ? 'bad' : '');
-    } else {
-      set('liqSub', 'Долга нет', '');
-    }
-    was('liqWas', on, liqText(now), liqText(aft));
+    // Цены маржин-колла и ликвидации
+    const pText = v => v > 0 ? usd(v) : '—';
+    const level = (big, sub, wasId, a, n, reached) => {
+      set(big, pText(a));
+      if (a > 0) { const hit = a >= price; set(sub, hit ? reached : rel(a, price), hit ? 'bad' : ''); }
+      else set(sub, 'Долга нет', '');
+      was(wasId, on, pText(n), pText(a));
+    };
+    if (M === null) { set('mcP', '—'); set('mcSub', 'Порог не задан', ''); was('mcWas', false); }
+    else level('mcP', 'mcSub', 'mcWas', aft.mcP, now.mcP, 'уже наступил');
+    level('liqP', 'liqSub', 'liqWas', aft.liqP, now.liqP, 'уже наступила');
 
     // Безубыток
     const beText = p => p.be !== null ? usd(p.be) : '—';
@@ -523,13 +635,21 @@ section{min-width:0}
     if (left >= 0) { set('left', f3.format(left) + ' BTC', ''); set('leftSub', 'из ' + f3.format(S.own) + ' своих'); }
     else { set('left', '−' + f3.format(-left) + ' BTC', 'bad'); set('leftSub', 'монет не хватит на долг'); }
 
-    $('buyCap').textContent = buy > 0
+    // Подпись под докупкой; биржа даёт занять только до своего начального LTV
+    cap.textContent = buy > 0
       ? 'На ' + f0.format(cost) + ' USDT. Долг станет ' + f0.format(debt2) + ' USDT, залог ' + f3.format(coll2) + ' BTC.'
       : ret > 0 ? 'Залог станет ' + f3.format(coll2) + ' BTC.'
       : 'Покупка на заём по текущей цене.';
+    const init = EX[S.ex].init;
+    if (buy > 0 && ltvP > init) {
+      const warn = document.createElement('span');
+      warn.dataset.tone = 'bad';
+      warn.textContent = ' LTV выше ' + init + ' %: ' + EX[S.ex].name + ' столько занять не даст.';
+      cap.append(warn);
+    }
   }
 
-  showPrice(); showSrc(); render();
+  showPrice(); showSrc(); showEx(); render();
   tick();
   setInterval(tick, 5000);
   document.addEventListener('visibilitychange', tick);
