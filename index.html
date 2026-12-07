@@ -408,14 +408,14 @@ section{min-width:0}
     el.addEventListener('blur', show);
   }
 
-  // Ползунок докупки: от нуля до удвоения залога
+  // Ползунок докупки: от нуля до удвоения всех BTC, в залоге и вне его
   const range = $('buyRange');
   const niceStep = m => {
     for (const s of [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100]) if (m / s <= 200) return s;
     return 1000;
   };
   function syncRange() {
-    const B = S.btc || 0;
+    const B = (S.btc || 0) + (S.free || 0);
     if (!(B > 0)) { range.disabled = true; range.value = 0; range.style.setProperty('--p', '0%'); return; }
     const step = niceStep(B);
     const max = Math.max(step, Math.floor(B / step + 1e-9) * step);
