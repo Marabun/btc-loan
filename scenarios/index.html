@@ -1,175 +1,607 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#122f38">
-<title>BTC / USDT · Возврат монет после погашения долга</title>
+<meta name="description" content="Сравните сценарии займа под BTC. Цена возврата монет, остаток после погашения долга и риск ликвидации при разных курсах.">
+<meta name="theme-color" content="#f5f6f7">
+<meta name="theme-color" content="#101618" media="(prefers-color-scheme:dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision https://api.bybit.com; form-action 'none'; base-uri 'none'">
+<title>Сценарии займа · BTC / USDT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%230d6357'/%3E%3Cpath fill='none' stroke='white' stroke-width='2.5' d='M6 22l7-9 5 4 8-10M6 26l7-6 5 3 8-6'/%3E%3C/svg%3E">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#152733;--ink:#152733;--soft:#516571;--rule:#d8e1e4;--accent:#006c5f;--danger:#a93825;--warn:#895202;--mint:#e3f4ed;--white:#fff;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1180px;margin:auto;padding:26px 28px 56px}
-button,input,select{font:inherit;color:inherit;font-variant-numeric:inherit}
-button,summary,select{cursor:pointer}button,select{border-radius:8px;border:1px solid #b7c8ce;background:#fff;padding:9px 14px;font-weight:550;min-height:42px}
-#source{appearance:none;-webkit-appearance:none;padding:10px 32px 10px 12px;min-height:44px;background:linear-gradient(45deg,transparent 50%,currentColor 50%) calc(100% - 17px) 51%/5px 5px no-repeat,linear-gradient(135deg,currentColor 50%,transparent 50%) calc(100% - 12px) 51%/5px 5px no-repeat;background-color:#fff}
-button:hover,select:hover{border-color:var(--accent);color:var(--accent)}
-:focus-visible{outline:3px solid #3c88a5;outline-offset:3px}
-a{color:var(--accent)}p{margin:6px 0 0}h1,h2,h3{margin:0;line-height:1.16;letter-spacing:-.03em}
-h1{font-size:clamp(25px,3vw,39px);font-weight:680;max-width:820px}h2{font-size:22px}h3{font-size:18px}
-.kicker,.head,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.kicker{font-size:13px;font-weight:600;letter-spacing:.025em;color:var(--soft);margin-bottom:20px}
-.pair{display:inline-flex;align-items:center;gap:10px;font-weight:750;color:var(--ink);font-size:15px;letter-spacing:.04em}
-.pair:before{content:"₿";display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5ac37;color:#202d38;font-size:20px}
-.light,small,footer,summary span{font-size:14px;color:var(--soft);font-weight:400;line-height:1.5}
-small{display:block;font-size:13px}.top{margin:0 0 22px}.source{font-size:14px;margin-top:8px;max-width:890px;color:var(--soft)}
-.box{background:var(--white);border:1px solid var(--rule);border-radius:14px;margin-top:16px;overflow:hidden}
-.pad{padding:21px 22px}.sub{padding:0 22px 18px}.overview{background:#122f38;color:white;padding:22px;border-radius:14px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.stat{padding-left:20px;border-left:1px solid #43616b;min-width:0}.stat:first-child{padding-left:0;border-left:none}
-.stat span{font-size:14px;color:#c3d6d9}.stat b{display:block;font-size:clamp(23px,2.4vw,31px);letter-spacing:-.025em;line-height:1.4}.stat small{color:#c3d6d9}
-.lead{padding-top:16px;border-top:1px solid #43616b;margin-top:16px;font-size:15px;line-height:1.5;color:#f1f8f8}
-.lead strong{color:#94ead0}.lead strong.warn{color:#ffd08c}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
-.grid label,.edits label{display:flex;flex-direction:column;font-size:13px;color:var(--soft);gap:4px;justify-content:end;min-width:0}
-input{display:block;width:100%;border-radius:7px;border:1px solid #b7c8ce;background:#fff;color:var(--ink);font-size:16px;padding:8px 10px;min-height:42px;min-width:0}
-input:invalid,[aria-invalid=true]{border-color:#b33618;background:#fff4ec}
-summary{padding:15px 22px;font-weight:600}details{border-top:1px solid var(--rule)}details>summary:hover{background:#f5faf9}
-summary span{margin-left:8px}.actions{justify-content:flex-start;gap:10px}.actions .main{background:var(--accent);border-color:var(--accent);color:#fff}.main:hover{background:#10564e}
-.label{font-size:12px;color:var(--soft);font-weight:600;letter-spacing:.07em;text-transform:uppercase}
-.scroller{overflow-x:auto;overscroll-behavior-inline:contain}
-table{width:100%;border-collapse:separate;border-spacing:0;text-align:right;font-size:14px;white-space:nowrap;line-height:1.4}
-td,th{padding:12px 11px;border-bottom:1px solid #e6eaed}tr:last-child td{border-bottom:0}
-th{background:#f3f6f7;color:#4e626b;font-size:12px;font-weight:600;vertical-align:bottom}
-td:first-child,th:first-child{text-align:left;padding-left:22px}td:last-child,th:last-child{padding-right:22px}
-.pick{border:0;border-radius:4px;display:block;text-align:left;background:transparent;padding:4px 3px;white-space:normal;line-height:1.32;width:100%;font-size:14px;min-height:32px}
-.pick:before{display:inline-block;content:'';border:1.5px solid #8da3aa;border-radius:50%;width:9px;height:9px;margin-right:8px}
-.pick[aria-pressed=true]:before{background:var(--accent);border-color:var(--accent)}
-#compare td{padding-top:7px;padding-bottom:7px}
-#compare tr[data-i]{cursor:pointer}#compare tr[data-i]:hover td{background:#eff7f6}
-#compare tr.selected td{background:var(--mint)}#compare tr.selected td:first-child{box-shadow:inset 4px 0 var(--accent)}
-#compare td:first-child{min-width:186px;width:23%}
-.bad{color:var(--danger)}.safe{color:var(--accent)}.warn{color:var(--warn)}
-.note{background:#f0f6f6;padding:13px 15px;border-radius:8px;font-size:14px;margin-top:13px}
-.alert{background:#fff1df;color:#793c11}.summaryline{border-top:1px solid var(--rule);padding:13px 22px;font-size:13px;color:var(--soft)}
-.gauge{position:relative;height:11px;background:#d4ede6;display:flex;border-radius:6px;overflow:hidden}.gauge i{height:100%;display:block}
-.gauge .red{background:#c7563d}.gauge .yellow{background:#f2bb60}.gauge .green{background:#73c7b1}.mark{width:3px;background:#0a1f2c;position:absolute;top:0;bottom:0}
-.legend{display:flex;flex-wrap:wrap;gap:8px 19px;font-size:13px;padding:12px 0 0;color:var(--soft)}.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--clr);border-radius:2px;margin-right:6px}
-.edits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-top:10px}.edits button{padding:7px 12px}
-#editor{padding-top:6px}#editor .actions{margin-top:16px}.actions select{max-width:100%}
-#customzone{padding-top:0}.tiny{font-size:13px}.hot{font-weight:670;color:#005e53}
-[hidden]{display:none!important}.em{color:#006457}.val{font-weight:650}
-footer{padding:21px 0}footer p{margin-bottom:5px}
-@media(max-width:960px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:20px 16px}.stats{gap:12px}.stat{padding-left:12px}#compare th:first-child,#compare td:first-child{position:sticky;left:0;background:#fff;box-shadow:1px 0 #e1eaec;z-index:1;min-width:166px;max-width:186px}#compare th:first-child{background:#f3f6f7}#compare tr.selected td:first-child{background:var(--mint)}}
-@media(max-width:690px){main{padding:16px 10px 24px}.kicker{font-size:11px;gap:4px;margin-bottom:16px}.stat b{font-size:24px}.pair{font-size:13px}.pair:before{height:26px;width:26px;font-size:17px}
-.top{margin:0 4px 16px}.grid,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{gap:10px}.stats{row-gap:15px}.stat:nth-child(odd){padding-left:0;border:none}.stat span,.stat small{font-size:12px}.lead{font-size:14px}.pad,.overview{padding:16px 13px}.sub{padding:0 13px 14px}.label{font-size:11px}summary{padding:15px 13px}summary span{display:block;margin-left:0;margin-top:4px}h2{font-size:20px}button,select{font-size:14px;min-height:44px;white-space:normal}.scroller{font-size:13px}.pick{min-height:38px;font-size:13px}td,th{padding:10px 8px}td:first-child,th:first-child{padding-left:13px}td:last-child,th:last-child{padding-right:13px}
-#compare th:first-child,#compare td:first-child{min-width:124px;max-width:135px;padding-left:10px}#compare .pick:before{display:none}#compare td:nth-child(2){font-weight:700}#compare td{font-size:13px}
-.summaryline{padding:13px}#editor label{font-size:12px}#editor input{padding:8px 5px}input{font-size:16px}.edits{gap:5px}.actions{gap:7px}.actions select{font-size:14px}.edits button{padding:6px 10px}.source{font-size:13px}.top .actions{margin:0}.head button{flex-shrink:0}}
- .phoneFlag,.more{display:none}
-@media(max-width:960px){
-#compare td:first-child,#compare th:first-child{position:static;min-width:0;width:auto;box-shadow:none}
-#compare td:nth-child(4),#compare th:nth-child(4),#compare td:nth-child(8),#compare th:nth-child(8){display:none}
-.phoneFlag{display:block;font-size:12px;line-height:1.26;margin-top:3px}.more{display:block;margin-top:5px}
+:root {
+  color-scheme:light;
+  --bg:#f4f6f7;--paper:#fff;--line:#e4eaeb;--ink:#17262e;--mute:#596d76;
+  --tint:#f0f4f4;--hover:#f1f8f6;--deep:#006b5b;--green:#006954;--mint:#e1f4ec;
+  --red:#b03021;--gold:#91530a;--amber:#fff2db;--stroke:#cfdbde;--focus:#2d8ab8;
+  --gap:20px;--pad:24px;
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  text-size-adjust:100%;-webkit-text-size-adjust:100%;
 }
-@media(max-width:780px){
-#compare td:nth-child(n+4),#compare th:nth-child(n+4){display:none}
-#compare th:first-child,#compare td:first-child{width:auto;max-width:none;min-width:0}
-#compare td:last-child,#compare th:last-child{padding-right:10px}
-#compare td:nth-child(2),#compare th:nth-child(2){width:26%}
-#compare td:nth-child(3),#compare th:nth-child(3){width:18%;padding-right:12px}
-#compare .pick{white-space:normal;line-height:1.28;max-width:none}
-#sizes td:nth-child(2),#sizes th:nth-child(2),#sizes td:nth-child(3),#sizes th:nth-child(3){display:none}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+body:has(dialog[open]){overflow:hidden}
+[hidden]{display:none!important}
+a{color:var(--deep);text-underline-offset:3px}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.symbols{width:0;height:0;position:absolute}
+button,select,input{font:inherit;color:inherit;min-width:0;font-variant-numeric:tabular-nums}
+button,select,summary,input[type=range],label[for]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{border:0;background:none;text-align:inherit;padding:0;min-height:44px;font-weight:600;line-height:1.3}
+button:disabled{cursor:default}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible,.switch input:focus-visible+label{outline:3px solid var(--focus);outline-offset:2px}
+button:active:not(:disabled),.switch label:active{opacity:.74}
+h1,h2,h3,p,fieldset{margin:0}
+h1,h2,h3{letter-spacing:-.03em;line-height:1.18}
+h1{font-size:23px;font-weight:700}
+h2{font-size:20px}h3{font-size:17px}
+p{text-wrap:pretty}
+small{font-size:13px;font-weight:450}
+a.icon{text-decoration:none}
+.wrap{max-width:1184px;margin:auto;padding-inline:32px}
+.top,.flex,.link,.market,.marketAct,.quote,.pair,.action,.sectionHead,.titleline,.tabs,summary,.notice,.detailLine,.riskLegend,.stress,.resultButtons,.arrows,.modalHead,.modalFoot,.rangeLabel{display:flex;align-items:center;gap:10px}
+.flex,.market,.sectionHead,.titleline,.riskLegend,.detailLine,.modalHead,.rangeLabel{justify-content:space-between}
+.top{min-height:80px;gap:12px}
+.subtle{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.link,.textBtn,.action{font-size:14px;color:var(--deep);font-weight:620;gap:7px;justify-content:center}
+.top .link{margin-left:auto;color:var(--mute)}
+.icon,.number,.radio,.coin{display:inline-grid;place-items:center;flex:none}
+.icon{width:44px;height:44px;border-radius:50%}
+.sub,.quiet,.hint,.muted,.sectionLabel,.listTop,.compareRow small,.field>span:first-child,.detailLine>span,.amountRow small,.vertical,.editGrid label,.compareSelect label{color:var(--mute)}
+.sub{font-size:14px;line-height:1.48}
+.quiet,.hint{font-size:13px;line-height:1.5}
+.strong,button,b,strong{font-feature-settings:'tnum'}
+.safe{color:var(--green)}.warn{color:var(--gold)}.bad,.danger{color:var(--red)}.missing{color:var(--mute)}
+.panel{border-radius:20px;background:var(--paper);border:1px solid var(--line)}
+.market{padding:18px var(--pad);flex-wrap:wrap;gap:12px;margin-bottom:var(--gap)}
+.quote{gap:15px}
+.coin{font-size:29px;font-weight:650;width:48px;height:48px;color:white;background:#f39a22;border-radius:50%;transform:rotate(12deg);font-family:Arial,sans-serif}
+.pair{gap:9px;font-size:13px;line-height:18px}
+.pair time{color:var(--mute);font-size:12px}
+#feed{color:var(--mute);display:inline-flex;align-items:center;gap:5px;font-weight:550;font-size:12px}
+#feed:before{content:'';height:7px;width:7px;border-radius:50%;background:currentColor}
+#feed[data-state=live]{color:var(--green)}
+#feed[data-state=live]:before{background:#11a67e}
+#feed[data-state=stale],#feed[data-state=error]{color:var(--gold)}
+#price{font-size:30px;font-weight:690;letter-spacing:-.035em;display:flex;align-items:center;gap:10px;justify-content:flex-start;line-height:1.1;margin-bottom:-4px;white-space:nowrap}
+#price svg,.action svg{color:var(--mute);width:16px;height:16px}
+#price .amount:empty{opacity:0}
+#feedError{flex-basis:100%}
+.marketAct{gap:20px}
+.switch{display:flex;min-width:0;border:none;border-radius:13px;background:var(--tint);padding:4px;position:relative}
+.switch input{position:absolute;width:1px;height:1px;opacity:0}
+.switch label{display:flex;align-items:center;gap:7px;min-height:44px;min-width:104px;justify-content:center;font-size:15px;font-weight:600;color:var(--mute);border-radius:10px;padding:0 12px}
+.switch input:checked+label{background:var(--paper);color:var(--ink);box-shadow:0 1px 5px #0f2c3719}
+.diamond{width:17px;height:17px;stroke:none;fill:#e2af13}
+.bars{height:17px;width:15px;background:linear-gradient(to right,currentColor 0 3px,transparent 3px 6px,#e89f16 6px 9px,transparent 9px 12px,currentColor 12px);clip-path:polygon(0 20%,37% 20%,37% 0,68% 0,68% 33%,100% 33%,100% 86%,68% 86%,68% 100%,37% 100%,37% 78%,0 78%)}
+.layout{display:grid;grid-template-columns:minmax(314px, .91fr) minmax(0,1.8fr);gap:var(--gap);align-items:start}
+.workspace,.position{min-width:0}
+.mobileLoan{display:none}
+.formbox{padding:15px var(--pad) 8px}
+.picker{position:relative;display:flex;align-items:center}
+.picker svg{pointer-events:none;position:absolute;right:9px;width:16px;height:16px;color:var(--deep)}
+.picker select{appearance:none;-webkit-appearance:none;border:0;background:var(--mint);color:var(--deep);font-size:14px;font-weight:620;border-radius:10px;padding:0 30px 0 12px;height:44px}
+#demoHint{margin:2px 0 10px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:52px;font-size:14px;font-weight:510}
+.value{display:flex;align-items:center;border:1px solid transparent;border-radius:10px;background:var(--tint);width:50%;min-width:132px;height:46px;gap:5px;padding:0 10px}
+.value input{width:100%;background:transparent;text-align:right;font-size:16px;font-weight:600;border:0;padding:0;min-height:44px;outline:none}
+.value:focus-within{border-color:var(--deep);background:var(--paper);box-shadow:0 0 0 2px var(--mint)}
+.value:has([aria-invalid=true]){border-color:var(--red)}
+.value small{color:var(--mute);font-size:12px;flex-shrink:0}
+.sectionLabel{border-top:1px solid var(--line);font-size:13px;font-weight:630;letter-spacing:.01em;margin:14px 0 5px;padding-top:16px}
+#settings{margin-top:13px;border-top:1px solid var(--line)}
+#settings[open]{padding-bottom:10px}
+summary{font-size:15px;font-weight:610;min-height:54px;padding:14px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary>svg:last-child{margin-left:auto;color:var(--mute)}
+details[open]>summary>svg:last-child{transform:rotate(180deg)}
+#costs{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+#termsTitle{font-size:15px}
+#termsHint{padding-top:7px}
+#loanNow .sectionLabel{margin-top:0}
+.detailLine{gap:7px;flex-wrap:wrap;line-height:1.3;font-size:14px;padding:6px 0}
+.detailLine b{font-weight:620}
+.notice{font-size:13px;line-height:1.48;padding:12px 13px;border-radius:12px;margin:10px 0;background:var(--tint);align-items:start}
+.notice.warn{background:var(--amber)}
+.notice.safe{background:var(--mint)}
+.notice svg{margin-top:1px;width:17px;height:17px}
+.reset{margin:10px 0 0;border-top:1px solid var(--line);width:100%;min-height:54px}
+.blank{padding:40px var(--pad);text-align:center}
+.blank p{margin:10px 0 20px}
+.result{
+  --safe-ink:#8ae5c3;--warn-ink:#ffd18e;--danger-ink:#ffab95;
+  color:#f8fffd;background:radial-gradient(ellipse at 98% -18%,#19534e 0%,transparent 60%),#102e35;
+  border-radius:21px;padding:22px 26px 0;scroll-margin-top:12px
 }
-@media(max-width:550px){
-#compare td,#compare th{padding:9px 5px}#compare .pick{padding-left:0}#compare th{white-space:normal}
-#stepTable,#stepTable tbody,#stepTable tr,#stepTable td{display:block;width:100%;text-align:right}
-#stepTable thead{display:none}
-#stepTable tr{display:grid;grid-template-columns:1fr 1fr;padding:12px 14px;gap:8px 18px;border-top:1px solid var(--rule)}
-#stepTable td{padding:0;text-align:left;border:none}
-#stepTable td::before{display:block;font-size:12px;color:var(--soft);font-weight:400}
-#stepTable td:first-child{font-weight:bold}#stepTable td:last-child{font-weight:bold;color:var(--accent)}
-#stepTable td:nth-child(1)::before{content:'Цена шага'}#stepTable td:nth-child(2)::before{content:'Перевести, BTC'}
-#stepTable td:nth-child(3)::before{content:'Купить, BTC'}#stepTable td:nth-child(4)::before{content:'Новый заём, USDT'}
-#stepTable td:nth-child(5)::before{content:'Долг с %, USDT'}#stepTable td:nth-child(6)::before{content:'До маржин-колла'}
-#stepTable td:nth-child(7)::before{content:'Маржин-колл'}#stepTable td:nth-child(8)::before{content:'Цена возврата'}
-#sizes td:nth-child(5),#sizes th:nth-child(5),#sizes td:nth-child(7),#sizes th:nth-child(7){display:none}
-#sizes td,#sizes th{white-space:normal;font-size:12px;padding:10px 6px}
-#sizes td:first-child,#sizes th:first-child{padding-left:12px}#sizes td:last-child,#sizes th:last-child{padding-right:12px}
+.result .safe{color:var(--safe-ink)}.result .warn{color:var(--warn-ink)}.result .danger{color:var(--danger-ink)}
+.result small,.riskLegend span,.keyMetrics>div>span{color:#bed1d1}
+.resultTop small{display:block;font-size:12px;font-weight:530;letter-spacing:.02em;margin-bottom:3px}
+.resultTop h2{font-size:23px;outline:none;overflow-wrap:anywhere}
+.arrows{gap:7px;flex-shrink:0}
+.arrows .icon{border:1px solid #ffffff3d}
+.prev svg{transform:rotate(180deg)}
+.keyMetrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:24px 0;gap:15px}
+.keyMetrics>div:last-child{border-left:1px solid #ffffff35;padding-left:28px}
+.keyMetrics small{display:block;font-size:14px}
+.keyMetrics strong{display:block;font-size:clamp(28px,2.7vw,37px);letter-spacing:-.038em;line-height:1.17;margin:4px 0;font-weight:650;overflow-wrap:anywhere}
+.keyMetrics em{font-size:.53em;letter-spacing:0;font-style:normal;color:#d4e4e3}
+.keyMetrics>div>span{display:block;font-size:13px;line-height:1.35}
+.riskBox{padding-top:15px;border-top:1px solid #ffffff26}
+.stress{font-size:14px;gap:7px}
+.stress span{color:#e5efee}
+.stress b{margin-left:auto;font-weight:610;text-align:right}
+.track{height:7px;border-radius:6px;margin:14px 0;background:linear-gradient(to right,#ec806a 0 var(--liq),#f6c773 var(--liq) var(--mc),#5cc9a5 var(--mc) 100%);position:relative}
+.marker,.spot{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.marker{left:var(--stress);height:15px;width:3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #122e35}
+.spot{left:var(--price);height:11px;width:11px;border:2px solid white;border-radius:50%;background:#102e35;box-shadow:0 0 0 2px #122e35}
+.riskLegend{align-items:flex-start;gap:6px}
+.riskLegend span{font-size:13px;line-height:1.45}
+.riskLegend b{display:block;color:white;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.riskLegend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.low{background:#ec806a}.mid{background:#f6c773}.high{border:1.5px solid white}
+.riskFoot{font-size:13px;color:var(--warn-ink);padding-top:10px}
+.noResult{min-height:165px;padding:24px 0 16px}
+.noResult svg{color:var(--warn-ink);margin-bottom:6px}
+.noResult p{font-size:14px;color:#cadad8;margin-top:8px}
+.resultButtons{border-top:1px solid #ffffff26;margin-top:17px;padding:5px 0;gap:0}
+.resultButtons button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;border-radius:9px}
+.resultButtons:before{content:'';display:block;order:1;width:1px;height:18px;background:#ffffff35}
+#toSteps{order:2}
+.explore{margin-top:var(--gap);overflow:hidden;scroll-margin-top:12px}
+.tabs{gap:0;border-bottom:1px solid var(--line);padding:0 8px}
+.tabs button{position:relative;flex:1;padding:15px 4px;min-height:56px;text-align:center;color:var(--mute);font-size:15px}
+.tabs button[aria-selected=true]{color:var(--deep)}
+.tabs button[aria-selected=true]:after{content:'';background:currentColor;position:absolute;inset:auto 10% -1px;height:3px;border-radius:4px}
+.tabs button:focus-visible,.choice:focus-visible{outline-offset:-3px}
+.listTop{display:flex;justify-content:space-between;padding:15px calc(var(--pad) + 35px) 8px var(--pad);font-size:12px;font-weight:500}
+.listTop>span:last-child{text-align:right}
+.choice{display:grid;align-items:center;width:100%;grid-template-columns:52px minmax(0,1fr) auto 22px;gap:14px;padding:14px var(--pad);border-bottom:1px solid var(--line);font-weight:500}
+.choice[aria-pressed=true]{background:var(--mint)}
+.rowLabel b,.rowValue b{display:block;font-size:15px;font-weight:610;letter-spacing:-.012em}
+.rowValue b{font-size:17px}.rowValue{text-align:right}
+.rowLabel small,.rowValue small{display:block;margin-top:4px;font-size:13px;font-weight:450}
+.rowLabel small{color:var(--mute)}
+.glyph{background:var(--tint);border-radius:9px;padding:2px 3px;display:grid;place-items:center;height:40px;color:var(--mute)}
+.choice[aria-pressed=true] .glyph{background:var(--paper);color:var(--deep)}
+.pathGlyph{width:100%;height:auto;stroke-width:1.6}
+.pathGlyph circle{stroke:none;fill:currentColor}
+.radio{border-radius:50%;width:21px;height:21px;border:1.5px solid var(--stroke);color:transparent}
+.radio svg{width:15px;height:15px;stroke-width:2.6}
+.choice[aria-pressed=true] .radio{background:var(--deep);border-color:transparent;color:var(--paper)}
+.whole{width:100%;min-height:56px;justify-content:center}
+#steps,#pledge{padding:var(--pad)}
+#steps{padding-top:12px}
+.sectionHead h3{display:flex;align-items:center;gap:10px}
+.sectionHead button{flex-shrink:0}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px;border-radius:14px;background:var(--tint);margin:15px 0 8px;padding:16px}
+.facts small{color:var(--mute);font-size:12px}
+.facts b{display:block;font-weight:620;font-size:15px;overflow-wrap:anywhere}
+.step,.amountRow{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.step h3{letter-spacing:-.015em}
+.number{width:27px;height:27px;border-radius:50%;font-weight:650;color:var(--deep);font-size:14px;background:var(--mint)}
+.buy{color:var(--deep);font-size:15px}
+.step .sectionHead{margin-bottom:6px}
+#pledge h3{margin-bottom:6px}
+.rangeLabel{margin:20px 0 0;flex-wrap:wrap;gap:5px}
+.rangeLabel output{font-size:24px;font-weight:650;letter-spacing:-.035em}
+#slider{width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:pan-y}
+#slider::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--deep) var(--pos),var(--stroke) var(--pos));height:7px;border-radius:10px}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-10px;width:27px;height:27px;background:var(--paper);border:6px solid var(--deep);border-radius:50%;box-shadow:0 1px 4px #0c30342a}
+#slider::-moz-range-thumb{width:17px;height:17px;background:var(--paper);border:5px solid var(--deep);border-radius:50%}
+#slider::-moz-range-track{height:7px;border-radius:6px;background:linear-gradient(to right,var(--deep) var(--pos),var(--stroke) var(--pos))}
+#ticks{display:flex;justify-content:space-between}
+#ticks button{min-width:44px;text-align:center;border-radius:10px;font-size:13px;color:var(--mute)}
+#ticks [aria-pressed=true]{background:var(--mint);color:var(--deep)}
+#limits .hint{padding:9px 0 16px}
+#pledge summary{border-top:1px solid var(--line);padding-bottom:0}
+#amounts small{display:block;margin-top:3px}
+footer{padding:22px 0 28px;color:var(--mute);font-size:13px;line-height:1.5;max-width:90ch}
+dialog{
+  width:min(540px,94vw);max-width:100%;margin:auto;max-height:90vh;max-height:90dvh;border:none;
+  padding:0;background:var(--paper);color:var(--ink);border-radius:20px;box-shadow:0 12px 50px #12242833;
 }
-@media print{body{background:white}main{padding:0}.box,.overview{break-inside:avoid}button:not(.pick),.actions,#customzone{display:none}td,th{font-size:10px;padding:5px}.overview{color:black;background:#fff}.stat span,.stat small,.lead,.lead strong,.lead strong.warn{color:#222}.pick{font-size:11px}.scroller{overflow:visible}}
-</style></head>
-<body><main>
-<div class="kicker"><div class="pair">BTC / USDT</div><div>Сравнение сценариев</div></div>
-<div class="top">
-<div class="head"><h1>Возврат BTC после погашения долга</h1><button id="reset">Сбросить</button></div>
-<p class="source" id="basis"></p>
-</div>
-<section class="overview" id="overview" aria-label="Состояние позиции сейчас" aria-live="polite"></section>
-<section class="box">
-<div class="pad">
-<div class="head"><h2>Параметры расчёта</h2><div class="actions"><select id="source" aria-label="Вариант данных"><option value="demo">Пример 1</option><option value="small">Пример 2</option><option value="edit" disabled>Свои значения</option></select></div></div>
-<div style="margin-top:14px" id="params" class="grid"></div></div>
-<details id="settings"><summary>Риск и стоимость займа <span id="terms"></span></summary>
-<div class="sub"><div class="grid" id="risk"></div><p class="light">Задайте пороги из конкретного займа. Доля учёта 100 % означает, что весь залог участвует в расчёте. Проверьте ставку, доступные лимиты и пороги вашей биржи. Запас под стрессом в 5 % означает, что маржин-колл должен быть как минимум на 5 % ниже стрессовой цены.</p></div></details>
-</section>
-<p id="error" class="note alert" role="alert" hidden></p>
-<div id="results">
-<section class="box">
-<div class="pad"><h2>Сравнение сценариев</h2><p class="light" id="explain"></p></div>
-<div class="scroller" tabindex="0" role="region" aria-label="Сравнительная таблица"><table id="compare"></table></div>
-<div class="summaryline" id="foot"></div></section>
-<section class="box" id="detail">
-<div id="chosen"></div><div class="sub" id="customzone">
-<div class="actions"><button id="copy">Изменить шаги</button></div>
-<div id="editor" hidden>
-<p class="light">Укажите новые переводы из кошелька и покупки на каждом шаге. Все значения прибавляются к предыдущим. После изменений нажмите «Пересчитать».</p>
-<div id="order"></div><div class="actions"><button id="add">+ Ещё шаг</button><button id="run" class="main">Пересчитать</button><button id="cancel">Закрыть</button></div>
-<p id="formerror" class="bad" role="alert"></p>
-</div></div></section>
-<section class="box">
-<div class="pad"><h2>Влияние залога на объём покупки</h2><p class="light" id="sizetxt"></p></div>
-<div class="scroller" tabindex="0" role="region" aria-label="Залог и доступный заём"><table id="sizes"></table></div>
-<p class="summaryline" style="margin:0">Лимиты покупки округлены вниз до 0,0001 BTC. Значение на пределе почти не оставляет места для изменения ставки или цены исполнения.</p>
-</section>
-<section class="box"><details><summary>Как читать результаты и проверить формулы</summary><div class="sub light">
-<p>Монеты из кошелька переносятся в залог и учитываются один раз. Весь новый заём уходит на покупку BTC. После каждого шага все купленные монеты тоже добавляются в залог. Покупки и продажи учитывают указанный процент издержек с каждой стороны.</p>
-<p>Если расходы составляют долю f, покупка q чистых BTC по P добавляет к долгу q × P / (1 − f). Для запаса проценты начисляются на весь конечный долг за весь выбранный срок с поминутной капитализацией и постоянной ставкой. Если в течение срока часть покупок совершается позже, результат при той же ставке будет лучше. Если до погашения пройдёт больше времени, увеличьте срок.</p>
-<p>В строках сценариев долг включает модельные проценты. Маржин-колл равен долгу, делённому на произведение залога в BTC, доли учёта и порога маржин-колла. Аналогично определяется цена ликвидации. Запас до маржин-колла равен 1 − цена маржин-колла / цена шага. При падении запас сокращается.</p>
-<p>Остаток после закрытия равен всем BTC за вычетом долга / (цена выхода × (1 − f)). Цена возврата равна долгу / ((все BTC − цель в BTC) × (1 − f)). Если монет до закрытия не больше цели, при ненулевом долге конечной цены возврата нет.</p>
-<p>Объём по лимиту предполагает повторные займы без изменения цены. За один раз можно занять до разницы между лимитом выдачи по текущему залогу и долгом. Модель ограничивает суммарный заём 6,5 млн USDT и учитывает лимит залога 15 млн USD для заданных сделок. Фактический лимит может быть ниже. Для иных условий перепроверьте суммы на бирже.</p>
-<p>Сценарии независимы. Уровни входа не предсказывают движение рынка. Разрыв цены, рост ставки, комиссии биржи, задержка перевода, изменение порогов и ликвидация способны изменить итог. В расчёте 1 USDT ≈ 1 USD. Других долгов, залогов и внешних пополнений нет.</p>
-</div></details></section>
-</div>
-<footer><p>Все расчёты выполняются в браузере. Страница не сохраняет введённые суммы и не передаёт их на сервер. При перезагрузке открывается пример.</p>
-<a href="../">Калькулятор займа</a> · <a href="https://www.binance.com/en/loan/data" target="_blank" rel="noreferrer">Параметры Binance</a> · <a href="https://www.binance.com/en/academy/articles/what-is-a-binance-flexible-loan" target="_blank" rel="noreferrer">Условия займа</a></footer>
-</main><script>
+dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog::backdrop{background:#07161980;backdrop-filter:blur(3px)}
+.modalHead,.modalFoot{flex:none;padding:10px var(--pad);background:var(--paper)}
+.modalHead{border-bottom:1px solid var(--line);min-height:62px;padding-right:12px}
+.modalBody{padding:18px var(--pad) 24px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.modalFoot{border-top:1px solid var(--line);gap:10px}
+.modalFoot button{flex:1}
+.primary,.outline{display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:11px 16px;font-size:15px;min-height:46px;border-radius:12px}
+.primary{color:var(--paper);background:var(--deep)}
+.outline{border:1px solid var(--stroke)}
+.vertical{display:flex;flex-direction:column;gap:6px;margin-top:18px;font-size:14px}
+.modalBody input:not(.value input){display:block;width:100%;padding:10px;min-height:45px;font-size:16px;border:1px solid var(--stroke);border-radius:9px;color:var(--ink);background:var(--paper);font-weight:550}
+#manual{font-size:23px}
+#manualError,#draftError{font-size:14px;margin-top:8px}
+.guide h3:not(:first-child){margin-top:22px}
+.guide p{color:var(--mute);font-size:15px;line-height:1.55;margin-top:6px}
+#loanSlot{padding:0}
+#loanDialog .formbox{border:none}
+#loanDialog .modalFoot{flex-direction:column;align-items:stretch}
+#loanDialog #inputError{margin:0;padding:7px 10px}
+#compareDialog{width:min(580px,94vw)}
+#compareDialog .modalBody{padding-top:0}
+.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.compareSelect{position:sticky;top:0;background:var(--paper);padding:16px 0 7px;z-index:1}
+.compareSelect label{font-size:13px;font-weight:600;display:flex;flex-direction:column}
+.pickBox{position:relative;display:flex;flex:1;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:var(--ink);gap:4px;padding:7px 9px;margin:6px 0 3px;border-radius:10px;min-height:48px;background:var(--tint)}
+.pickBox svg{width:16px;height:16px;color:var(--deep)}
+.pickBox:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.compareSelect select{position:absolute;inset:0;appearance:none;-webkit-appearance:none;width:100%;height:100%;min-height:46px;opacity:0;font-size:16px}
+.riskPair{font-size:14px;font-weight:600;padding:6px 0 14px}
+.compareRow{padding:10px 0;border-top:1px solid var(--line)}
+.compareRow .dual b{overflow-wrap:anywhere;font-weight:620;font-size:16px}
+.compareRow.highlight .dual b{color:var(--deep);font-size:22px}
+.draftStep{border-bottom:1px solid var(--line);padding:8px 0 14px}
+.draftStep .icon{color:var(--mute)}
+.editGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.editGrid label{font-size:13px}
+.editGrid input{margin-top:4px}
+@media(min-width:861px) and (max-width:1060px){
+  :root{--pad:18px;--gap:16px}.wrap{padding-inline:20px}.layout{grid-template-columns:320px minmax(0,1fr)}
+  .result{padding:18px 19px 0}.keyMetrics>div:last-child{padding-left:16px}
+  .choice{grid-template-columns:40px minmax(0,1fr) auto 22px;gap:10px}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  :root{--gap:14px;--pad:20px}
+  .wrap{max-width:700px;padding-inline:16px}
+  .layout{display:block}
+  .top{min-height:66px}
+  .market{padding:14px var(--pad)}
+  .marketAct .quiet{display:none}
+  .mobileLoan{display:block;width:100%;padding:13px var(--pad);margin-bottom:var(--gap);font-size:16px}
+  .titleline{display:flex;justify-content:flex-start;gap:9px}
+  .badge{font-size:12px;font-weight:550;padding:3px 7px;border-radius:6px;color:var(--deep);background:var(--mint)}
+  .action{margin-left:auto}
+  .action svg{color:inherit}
+  .mobileLoan .sub,.miniRisk{display:block;margin-top:5px;font-weight:450}
+  .miniRisk{font-size:13px}
+  .keyMetrics strong{font-size:30px}
+  .formbox{padding-top:8px}
+  .marketAct{gap:0}
+}
+@media(max-width:620px){
+  :root{--gap:12px;--pad:16px}
+  .wrap{padding-inline:12px}
+  .top{min-height:60px;gap:6px;padding-left:7px}
+  .top h1{font-size:20px}
+  .top .link{font-size:13px;gap:5px}
+  .subtle{background:none;border:0}
+  .market{padding:12px 14px;gap:10px}
+  .coin{display:none}
+  .pair{gap:6px;font-size:12px}
+  #feed{font-size:11px}
+  #stamp{display:none}
+  #price{font-size:23px;gap:6px;margin-bottom:-5px}
+  #price svg{width:14px;height:14px}
+  .switch{padding:3px}
+  .switch label{min-width:0;padding:0 10px;font-size:13px;gap:5px}
+  .diamond,.bars{width:13px;height:14px}
+  .mobileLoan{padding:12px 15px}
+  .mobileLoan .sub{font-size:13px}
+  .panel,.result{border-radius:17px}
+  .result{padding:16px 17px 0}
+  .resultTop h2{font-size:20px}
+  .resultTop small{font-size:12px}
+  .arrows{gap:5px}
+  .keyMetrics{margin:18px 0;gap:10px}
+  .keyMetrics>div:last-child{padding-left:12px}
+  .keyMetrics small,.keyMetrics>div>span{font-size:12px;line-height:1.32}
+  .keyMetrics strong{font-size:clamp(22px,6.1vw,30px);letter-spacing:-.04em}
+  .riskBox{padding-top:12px}
+  .riskLegend span{font-size:11px}
+  .riskLegend b{font-size:14px}
+  .stress{font-size:12px;gap:5px;line-height:1.25}
+  .stress svg{width:16px;height:16px}
+  .track{margin:13px 0 11px}
+  .resultButtons{margin-top:12px;padding:3px 0}
+  .resultButtons button{font-size:14px}
+  .tabs button{font-size:14px;min-height:48px;padding:12px 2px}
+  .choice{grid-template-columns:minmax(0,1fr) auto 20px;gap:9px;padding:13px 14px}
+  .rowLabel small,.rowValue small{font-size:12px}
+  .rowLabel b{font-size:14px}.rowValue b{font-size:16px}
+  .radio{width:19px;height:19px}
+  .glyph{display:none}
+  .listTop{font-size:12px;padding:14px 43px 6px 14px}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:12px}
+  .facts b,.buy,.step h3{font-size:14px}
+  #ticks button{padding:0 6px}
+  footer{font-size:12px;padding-top:16px;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+  dialog,#compareDialog{width:100%;max-height:94vh;max-height:94dvh;border-radius:21px 21px 0 0;margin:auto auto 0}
+  dialog .modalFoot{padding:11px var(--pad) calc(11px + env(safe-area-inset-bottom))}
+  .modalHead{min-height:58px;padding-block:7px}
+  .modalHead h2{font-size:18px}
+  .modalBody{padding:14px var(--pad) calc(20px + env(safe-area-inset-bottom))}
+  .editGrid{gap:6px}
+  .editGrid label,.hint{font-size:12px}
+  .modalBody .editGrid input{padding:8px 5px}
+  .outline,.primary{font-size:14px;padding:10px}
+  .riskPair{font-size:13px}
+  .compareRow .dual b{font-size:15px}
+}
+@media(max-width:400px){
+  .market{padding:12px}
+  .switch label{padding:0 9px}
+  .diamond,.bars{display:none}
+  .top .link span{display:none}
+  .top .link{min-width:44px}
+  .stress span,.stress b{max-width:48%}
+  .keyMetrics strong em{font-size:12px}
+  .riskLegend i{width:6px;height:6px;margin-right:3px}
+}
+@media(max-width:359px){
+  .wrap{padding-inline:8px}
+  .top{padding-left:0}
+  .market{gap:4px;padding:10px}
+  #price{font-size:21px}
+  .switch label{padding:0 7px}
+  .pair{font-size:11px}
+  .keyMetrics strong{font-size:20px}
+  .result{padding-inline:12px}
+  .riskLegend span{font-size:10px}
+  .stress{font-size:11px}
+  .field{font-size:13px}
+  .value{min-width:125px}
+  .rowLabel small,.rowValue small{font-size:11px}
+  .choice{padding:12px;gap:6px}
+  .rowValue b{font-size:15px}
+  .pickBox{font-size:13px;padding:6px}
+  .primary,.outline{padding-inline:6px}
+}
+@media(hover:hover){
+  .icon:hover,.tabs button:hover,.choice:hover,.switch label:hover,#ticks button:hover{background:var(--hover);color:var(--deep)}
+  .link:hover,.textBtn:hover{text-decoration:underline;text-underline-offset:3px}
+  .result button:hover{color:white;background:#ffffff1a}
+  #price:hover,#price:hover svg{color:var(--deep)}
+  .value:hover,.outline:hover,.mobileLoan:hover{border-color:var(--deep)}
+  .primary:hover{filter:brightness(1.13)}
+}
+@media(prefers-reduced-motion:no-preference){
+  button,.switch label,.value{transition:background-color .15s,color .15s,border-color .15s}
+  dialog[open]{animation:arrive .16s ease-out}
+  @keyframes arrive{from{transform:translateY(12px);opacity:.2}to{transform:translateY(0);opacity:1}}
+}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--bg:#101618;--paper:#1a2226;--line:#303e42;--ink:#eef3f3;--mute:#abbec3;
+  --tint:#253136;--hover:#253a3b;--deep:#84dfc4;--green:#78ddbc;--mint:#204139;--red:#ffa491;
+  --gold:#ffd08c;--amber:#3b3024;--stroke:#4a5e63;--focus:#80d2fd}
+  .result{box-shadow:inset 0 0 0 1px #365456}
+}
+
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5m-16 11 5.2-1.1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4.1 15.8Z"/></symbol>
+ <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9a2.5 2.5 0 0 1 4.9.4c0 2.2-2.5 2.1-2.5 4.1M12 17v.1"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+ <symbol id="i-compare" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+ <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+ <symbol id="i-safe" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="i-warn" viewBox="0 0 24 24"><path d="m10.5 4-8 14a1.8 1.8 0 0 0 1.6 2.5h15.8a1.8 1.8 0 0 0 1.6-2.5l-8-14a1.75 1.75 0 0 0-3 0ZM12 10v4m0 3v.1"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8Zm0 0"/><path d="M21 12h-5a2 2 0 0 0 0 4h5Z"/></symbol>
+</svg>
+<header class="wrap top">
+ <a href="../" class="icon subtle" aria-label="Калькулятор займа" title="Калькулятор займа"><svg><use href="#i-back"/></svg></a>
+ <h1>Сценарии займа</h1>
+ <button class="link" id="help" aria-label="Как считать"><svg><use href="#i-help"/></svg><span>Как считать</span></button>
+</header>
+<main class="wrap">
+ <section class="market panel" aria-label="Курс и биржа">
+  <div class="quote">
+    <span class="coin" aria-hidden="true">₿</span>
+    <div class="quoteBody">
+     <div class="pair"><b>BTC / USDT</b><span id="feed" role="status">Загрузка</span><time id="stamp"></time></div>
+     <button id="price" aria-label="Настроить цену BTC"><span id="amount">—</span><svg><use href="#i-edit"/></svg></button>
+    </div>
+  </div>
+  <div class="marketAct">
+    <span class="quiet" id="feedHint">Спотовая цена</span>
+    <fieldset class="switch" aria-label="Биржа">
+     <input id="binance" type="radio" name="exchange" value="binance" checked><label for="binance"><svg viewBox="0 0 24 24" class="diamond" aria-hidden="true"><path d="m12 1 7 7-2.6 2.6L12 6.2l-4.4 4.4L5 8Zm-8.5 8 3 3-3 3-3-3Zm17 0 3 3-3 3-3-3ZM12 9l3 3-3 3-3-3Zm0 14-7-7 2.6-2.6 4.4 4.4 4.4-4.4L19 16Z"/></svg>Binance</label>
+     <input id="bybit" type="radio" name="exchange" value="bybit"><label for="bybit"><i class="bars" aria-hidden="true"></i>Bybit</label>
+    </fieldset>
+  </div>
+  <div id="feedError" class="notice warn" hidden></div>
+ </section>
+ <div class="layout">
+  <aside class="position" id="position">
+   <button id="openLoan" class="panel mobileLoan" aria-haspopup="dialog">
+    <span class="titleline"><b>Позиция</b><span class="badge" id="shortDemo">Пример</span><span class="action">Изменить <svg><use href="#i-edit"/></svg></span></span>
+    <span id="loanSummary" class="sub">Получаем цену…</span>
+    <span id="miniRisk" class="miniRisk"></span>
+   </button>
+   <div id="dock">
+    <div class="panel formbox" id="loanForm">
+     <div class="flex formTitle"><h2>Позиция</h2>
+      <label class="picker"><select id="example" aria-label="Набор значений"><option value="demo">Пример 1</option><option value="small">Пример 2</option><option value="custom" disabled>Свои данные</option></select><svg><use href="#i-down"/></svg></label>
+     </div>
+     <p class="hint" id="demoHint">В примере используются условные суммы.</p>
+     <div id="coreFields"></div>
+     <div class="sectionLabel">Курсы для проверки</div>
+     <div id="testFields"></div>
+     <details id="settings">
+      <summary><svg><use href="#i-tune"/></svg><span>Условия займа<small id="costs"></small></span><svg><use href="#i-down"/></svg></summary>
+      <div id="riskFields"></div>
+      <div class="flex"><h3 id="termsTitle">Пороги</h3><button class="textBtn" id="defaults">По бирже</button></div>
+      <div id="thresholdFields"></div>
+      <p class="hint" id="termsHint"></p>
+     </details>
+     <div id="inputError" class="notice warn" role="alert" hidden></div>
+     <div id="loanNow"></div>
+     <button class="link muted reset" id="reset"><svg><use href="#i-reset"/></svg>Вернуть пример</button>
+    </div>
+   </div>
+  </aside>
+  <div class="workspace">
+   <div class="panel blank" id="blank">
+    <h2 id="blankTitle">Получаем курс BTC</h2><p class="sub" id="blankCopy">Можно указать цену вручную.</p>
+    <button id="resolve" class="primary">Указать цену</button>
+   </div>
+   <div id="results" hidden>
+    <section class="result" id="result" aria-labelledby="selected">
+     <div class="flex resultTop">
+      <div><small id="counter"></small><h2 id="selected"></h2></div>
+      <div class="arrows">
+       <button class="icon prev" aria-label="Предыдущий сценарий" id="prev"><svg><use href="#i-next"/></svg></button>
+       <button class="icon" aria-label="Следующий сценарий" id="next"><svg><use href="#i-next"/></svg></button>
+      </div>
+     </div>
+     <div id="metrics"></div>
+     <div class="resultButtons">
+      <button id="compare" aria-haspopup="dialog"><svg><use href="#i-compare"/></svg>Сравнить</button>
+      <button id="toSteps"><span id="stepsText">Шаги</span><svg><use href="#i-next"/></svg></button>
+     </div>
+    </section>
+    <div class="panel explore" id="explore">
+     <div class="tabs" role="tablist" aria-label="Варианты расчёта">
+      <button id="tab-list" role="tab" aria-controls="list" aria-selected="true">Сценарии</button>
+      <button id="tab-steps" role="tab" aria-controls="steps" aria-selected="false" tabindex="-1">Шаги</button>
+      <button id="tab-pledge" role="tab" aria-controls="pledge" aria-selected="false" tabindex="-1">Залог</button>
+     </div>
+     <section role="tabpanel" aria-labelledby="tab-list" id="list">
+      <div class="listTop"><span>Сценарий<br>Докупка и шаги</span><span>Цена возврата<br><span id="riskAt"></span></span></div>
+      <div id="choices"></div>
+      <button type="button" class="link whole" id="create"><svg><use href="#i-plus"/></svg>Свой сценарий</button>
+     </section>
+     <section role="tabpanel" aria-labelledby="tab-steps" id="steps" hidden>
+      <div class="sectionHead"><h3 id="stepName"></h3><button class="link" id="editSteps"><svg><use href="#i-edit"/></svg>Изменить</button></div>
+      <p id="stepNote" class="sub"></p>
+      <div id="stepsInfo"></div>
+     </section>
+     <section role="tabpanel" aria-labelledby="tab-pledge" id="pledge" hidden>
+      <h3>Сколько перевести в залог</h3><p class="sub" id="pledgeNote"></p>
+      <div class="flex rangeLabel"><output id="quantity" for="slider"></output><span class="sub" id="free"></span></div>
+      <input id="slider" type="range" min="0" max="100" step="1" value="50" aria-label="Доля кошелька в залог">
+      <div id="ticks"></div>
+      <div id="limits"></div>
+      <details><summary>Все варианты залога<svg><use href="#i-down"/></svg></summary><div id="amounts"></div></details>
+     </section>
+    </div>
+   </div>
+  </div>
+ </div>
+ <footer>Расчёты выполняются в браузере. Введённые суммы не отправляются на сервер и не сохраняются после перезагрузки. Биржа использует индексную цену, фактические пороги и лимиты смотрите в займе.</footer>
+</main>
+<dialog id="loanDialog" aria-label="Позиция и условия займа">
+ <div class="modalHead"><h2>Параметры расчёта</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
+ <div class="modalBody" id="loanSlot"></div>
+ <div class="modalFoot"><button class="primary" id="loanDone">Готово</button></div>
+</dialog>
+<dialog id="quoteDialog" aria-label="Выбор цены">
+ <div class="modalHead"><h2>Цена BTC</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
+ <div class="modalBody">
+  <p class="sub" id="quoteHint"></p>
+  <label class="vertical">Курс для расчёта, $<input id="manual" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
+  <p class="bad" role="alert" id="manualError"></p>
+ </div>
+ <div class="modalFoot"><button class="outline" id="goLive">Живой курс</button><button class="primary" id="applyPrice">Зафиксировать</button></div>
+</dialog>
+<dialog id="compareDialog" aria-label="Сравнение двух сценариев">
+ <div class="modalHead"><h2>Сравнить сценарии</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
+ <div class="modalBody">
+  <div class="dual compareSelect">
+   <label>Сценарий А<span class="pickBox"><span id="nameA" aria-hidden="true"></span><svg aria-hidden="true"><use href="#i-down"/></svg><select id="pickA"></select></span></label>
+   <label>Сценарий Б<span class="pickBox"><span id="nameB" aria-hidden="true"></span><svg aria-hidden="true"><use href="#i-down"/></svg><select id="pickB"></select></span></label>
+  </div>
+  <div id="comparison"></div>
+ </div>
+</dialog>
+<dialog id="editDialog" aria-label="Редактор шагов">
+ <div class="modalHead"><h2>Свой сценарий</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
+ <div class="modalBody">
+  <p class="sub">Цены шагов фиксируются при открытии. В каждой строке задайте, сколько BTC перевести из кошелька и сколько купить на заём.</p>
+  <div id="draft"></div><button id="add" class="link whole"><svg><use href="#i-plus"/></svg>Добавить шаг</button>
+  <p class="bad" id="draftError" role="alert"></p>
+ </div>
+ <div class="modalFoot"><button class="outline" data-close>Отмена</button><button class="primary" id="save">Рассчитать</button></div>
+</dialog>
+<dialog id="helpDialog" aria-label="Как считаются сценарии">
+ <div class="modalHead"><h2>Как считать</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
+ <div class="modalBody guide">
+  <h3>Позиция и цель</h3>
+  <p>Укажите залог, BTC вне залога и долг с уже начисленными процентами. Цель — сколько монет вы хотите оставить после погашения. Переводы с кошелька не увеличивают общее число BTC.</p>
+  <h3>Цены</h3>
+  <p>Источник — спот BTC/USDT выбранной биржи. Курс обновляется каждые 5 секунд. Нажмите на цену, чтобы зафиксировать её или вернуться к котировкам. Смена биржи включает живой курс и меняет условия займа. Введённые суммы сохраняются до перезагрузки. В учебном примере долг и контрольные цены задаются по первому курсу и пересчитываются, если курс опустится до цены падения.</p>
+  <p>Цена выхода нужна для расчёта остатка монет. Цена падения проверяет риск. Запас в 5 % означает, что маржин-колл должен быть на 5 % ниже цены падения. Значения из примеров не предсказывают рынок.</p>
+  <h3>Сценарии</h3>
+  <p>Выберите вариант или листайте стрелками. В карточке сценария учтены проценты за указанный срок. Белая черта на шкале отмечает цену падения, кружок — курс последнего шага или исходный курс. В разделе «Позиция» показан риск сейчас.</p>
+  <p>Во вкладке «Шаги» можно изменить покупки. Все приобретённые монеты добавляются в залог. Вкладка «Залог» отдельно проверяет перевод монет из исходного кошелька с покупкой по исходному курсу.</p>
+  <h3>Возврат и долг</h3>
+  <p>Остаток в BTC равен всем монетам за вычетом долга, делённого на цену выхода после расходов. Цена возврата равна долгу, делённому на разницу между общим числом монет и целью с поправкой на расходы при продаже. При положительном долге и количестве BTC не больше цели такой цены нет.</p>
+  <p>Покупка q BTC по курсу P добавляет q × P / (1 − f) к долгу, где f — доля расходов на одну операцию. Для сравнения проценты начисляются на весь конечный долг за весь срок. Ставка условно постоянна, капитализация поминутная для Binance и почасовая для Bybit. 1 USDT ≈ 1 USD.</p>
+  <h3>Риск и ограничения</h3>
+  <p>LTV — отношение долга к учитываемой стоимости залога. Курс срабатывания порога равен долгу, делённому на количество BTC в залоге, долю учёта и порог. При маржин-колле биржа может потребовать пополнить залог или вернуть часть долга. При ликвидации результат продажи заранее неизвестен.</p>
+  <p>Для Binance в модели лимит займа 6,5 млн USDT и залога 15 млн USD. Для Bybit учтена доля стоимости BTC, индивидуальные лимиты не моделируются. Укажите весь залог и все долги по криптозаймам с обеспечением только в BTC. При стандартных порогах Bybit с 93 % LTV возможна отсрочка до 24 часов, с 95 % — немедленная ликвидация.</p>
+  <p>Повторные займы предполагают, что каждая покупка попадает в залог до следующего займа и курс не меняется. Лимиты биржи, задержки внесения средств, изменения ставок и курс исполнения могут повлиять на результат.</p>
+  <p><a href="https://www.binance.com/en/loan/data" target="_blank" rel="noreferrer">Условия Binance</a> · <a href="https://www.bybit.com/en/help-center/article/Introduction-to-Crypto-Loans" target="_blank" rel="noreferrer">Условия Bybit</a></p>
+ </div>
+</dialog>
+<noscript>Для расчётов включите JavaScript в браузере.</noscript>
+<script>
 'use strict';
-const start={p:100000,c:1,w:0.5,d:60000,n:1.25,s:70000,pad:5,rate:5,days:90,fee:0.1,init:78,m:85,l:91,weight:100,exit:150000};
-const examples={
-  demo:start,
-  small:{...start,p:25000,c:0.25,w:0.1,d:3000,n:0.3,s:16000,exit:40000}
+const venues={
+  binance:{
+    name:'Binance',init:78,m:85,l:91,weight:100,periods:525600,
+    loanMax:6500000,pledgeMax:15000000,
+    urls:['https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT','https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT'],
+    quote:data=>data.symbol==='BTCUSDT'?data.price:null
+  },
+  bybit:{
+    name:'Bybit',init:80,m:85,l:95,weight:98,periods:8760,
+    loanMax:Infinity,pledgeMax:Infinity,
+    urls:['https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT'],
+    quote:data=>data.retCode===0&&data.result?.category==='spot'?data.result.list.find(t=>t.symbol==='BTCUSDT')?.lastPrice:null
+  }
 };
+const profileKeys=['init','m','l','weight'];
+const venueDefaults=ex=>Object.fromEntries(profileKeys.map(k=>[k,venues[ex][k]]));
+const presets={
+  demo:{c:1,w:0.5,n:1.25,ltv:0.6,stress:0.7,take:1.5},
+  small:{c:0.25,w:0.1,n:0.3,ltv:0.48,stress:0.64,take:1.6}
+};
+const defaultCosts={pad:5,rate:5,days:90,fee:0.1};
+
 const roundBtc=x=>Math.round(x*1e8)/1e8;
 const ceilBtc=x=>Math.ceil(x*1e8)/1e8;
 function engine(A){
   const {p,c,w,d,n,s,pad,rate,days,fee,init,m,l,weight,exit}=A;
-  const grow=Math.exp(Math.log1p(rate/100/525600)*days*1440),u=1/(1-fee/100);
+  const market=venues[A.ex];
+  const periods=market.periods;
+  const grow=Math.exp(Math.log1p(rate/100/periods)*days*periods/365),u=1/(1-fee/100);
+  const graceOn=A.ex==='bybit' && m<93 && l===market.l;
   const K=init*weight/10000,M=m*weight/10000,L=l*weight/10000;
   const cap=s*(1-pad/100),floorLot=x=>Math.floor((x+1e-12)*10000)/10000;
   const need=Math.max(0,d*grow/M/cap-c);
   function state(trans,buy,spent,price,g=grow){
     const C=c+trans+buy,T=c+w+buy,D=(d+spent)*g;
     const mc=D/(C*M),liq=D/(C*L);
+    const grace=graceOn?D/(C*weight/100*0.93):0;
     const net=P=>T-D*u/P;
-    return {C,T,D,buy,spent,trans,price,mc,liq,free:roundBtc(w-trans),ltv:D/(C*price*weight/100),
+    return {C,T,D,buy,spent,trans,price,mc,liq,grace,free:roundBtc(w-trans),ltv:D/(C*price*weight/100),
       gap:1-mc/price,be:T>n+1e-10?D*u/(T-n):Infinity,stress:net(s),out:net(exit),
-      need:Math.max(0,D/(M*cap)-C),status:s<=liq?'liq':s<=mc?'mc':mc>cap+1e-6?'near':'ok'};
+      need:Math.max(0,D/(M*cap)-C),status:s<=liq?'liq':s<=grace?'grace':s<=mc?'mc':mc>cap+1e-6?'near':'ok'};
   }
   const now=state(0,0,0,p,1);
   function room(P,trans,buy,spent,limit=cap){
     const v=limit*M/grow;
     const per=P*u,free=K*P*(c+trans+buy)-(d+spent)*grow;
-    const headroom=Math.max(0,Math.min((6500000-(d+spent)*grow)/(grow*per),15000000/P-c-trans-buy));
-    const one=Math.max(0,Math.min(headroom,free/per));
-    const several=one/(1-K/u);
+    const headroom=Math.max(0,Math.min((market.loanMax-(d+spent)*grow)/(grow*per),market.pledgeMax/P-c-trans-buy));
+    const once=Math.max(0,free/per);
+    const one=Math.min(headroom,once);
+    const several=once/(1-K/u);
     const cash=v*(c+trans+buy)-d-spent;
     const allowed=v>=per?0:Math.max(0,cash/(per-v));
     return {one,several,allowed,max:Math.max(0,floorLot(Math.min(several-1e-8,allowed,headroom)))};
@@ -182,23 +614,25 @@ function engine(A){
       }
       const prev=state(trans,buy,spent,P);
       if(P<=prev.liq){errors.push('Цена шага находится в зоне ликвидации предыдущего состояния.');fail=true;break}
-      if(P<=prev.mc)errors.push('До внесения залога на одном из шагов уже возможен маржин-колл.');
+      if(P<=prev.grace)errors.push('Цена шага находится в зоне отсрочки Bybit.');
+      else if(P<=prev.mc)errors.push('До внесения залога на одном из шагов уже возможен маржин-колл.');
       trans=roundBtc(trans+move);
       const limit=drift?P*(1-drift):cap;
       const {one,several,max}=room(P,trans,buy,spent,limit);
       const q=asked==null?max:asked;
       const multi=q>one+1e-7;
-      if(q>0&&(q>=several-1e-8||(q*P*u+spent+d)*grow>6500000)){
+      if(q>0&&(q>=several-1e-8||(q*P*u+spent+d)*grow>market.loanMax)){
         errors.push('Размер займа превышает расчётный лимит или доступный залог.');fail=true;break;
       }
       buy=roundBtc(buy+q);spent+=P*q*u;
       const st=state(trans,buy,spent,P);
-      if(st.C*P>15000000){errors.push('Превышен принятый лимит обеспечения.');fail=true;break}
+      if(st.C*P>market.pledgeMax){errors.push('Превышен принятый лимит обеспечения.');fail=true;break}
       rows.push({...st,P,move,q,multi,max,one,limit,over:st.mc>limit+1e-6});
     }
     const last=rows.at(-1)??state(0,0,0,p);
     if(['bounce','fast','wait'].includes(id)&&rows.length>1){
       if(rows[0].liq>=s){errors.push('До отскока возможна ликвидация при снижении к стрессовой цене.');fail=true}
+      else if(rows[0].grace>=s)errors.push('До отскока возможна отложенная ликвидация на Bybit.');
       else if(rows[0].mc>=s)errors.push('До отскока возможен маржин-колл.');
     }
     const breach=rows.some(t=>t.over);
@@ -232,114 +666,468 @@ function engine(A){
 }
 
 const $=id=>document.getElementById(id);
-let A={...start},model,chosen='bounce',own=null;
-function fmt(value,precision=0){
-  if(!Number.isFinite(value))return 'нет';
-  const [whole,fraction]=value.toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:precision}).split(',');
-  const digits=whole.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
-  return fraction?digits+','+fraction:digits;
+const icon=id=>'<svg aria-hidden="true"><use href="#i-'+id+'"/></svg>';
+const fmt=(x,k=0)=>Number.isFinite(x)?x.toLocaleString('ru-RU',{useGrouping:'always',maximumFractionDigits:k}):'—';
+const money=x=>Number.isFinite(x)?'$'+fmt(x,x>0&&x<100?2:0):'Нет';
+const coin=x=>fmt(x,Math.abs(x)<0.001?8:5)+' BTC';
+const exact=x=>fmt(x,8)+' BTC';
+const pc=x=>fmt(x*100,1)+'\u00a0%';
+const gapText=x=>x<=0?'Порог пройден':pc(x);
+const parse=el=>{
+  const val=el.value.trim().replace(/\s/g,'').replace(',','.');
+  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(val)?Number(val):NaN;
+};
+const setText=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
+const setHTML=(id,val)=>{if($(id)._prev!==val){$(id)._prev=val;$(id).innerHTML=val}};
+const fields={
+  c:['В залоге','BTC'],w:['На кошельке','BTC'],d:['Долг','USDT'],n:['Цель возврата','BTC'],
+  s:['При падении до','$'],exit:['При выходе по','$'],
+  days:['Срок','дн.'],rate:['Ставка в год','%'],fee:['Расход на сделку','%'],pad:['Запас ниже падения','%'],
+  init:['Выдача','%'],m:['Маржин-колл','%'],l:['Ликвидация','%'],weight:['Учёт залога','%']
+};
+let A={...defaultCosts,ex:'binance',p:null,...venueDefaults('binance')};
+let profiles={},demo='demo',pending=true,active='base',own=null,model=null;
+const edited=new Set();
+let mode='live',status='wait',stamp=null,revision=0,request=null,retryTimer;
+const mobile=matchMedia('(max-width: 860px)');
+const isTerm=k=>profileKeys.includes(k);
+const inputs=k=>$('field-'+k);
+function formatField(k,value){return fmt(value,['c','w','n'].includes(k)?8:4)}
+function syncFields(keys=Object.keys(fields)){
+  for(const k of keys){
+    inputs(k).value=A[k]==null?'':formatField(k,A[k]);
+    inputs(k).removeAttribute('aria-invalid');
+  }
 }
-const usd=x=>Number.isFinite(x)?'$'+fmt(x,x>0&&x<100?2:0):'нет';
-const btc=x=>fmt(x,8)+' BTC',pct=x=>fmt(x*100,1)+' %';
-const keys={p:'Курс BTC, $',c:'Залог, BTC',w:'Кошелёк, BTC',d:'Долг, USDT',n:'Цель, BTC',s:'Стрессовая цена, $',pad:'Запас под стрессом, %',rate:'Годовая ставка, %',days:'Срок, дней',fee:'Расход на сторону, %',exit:'Курс выхода, $',init:'Выдача, %',m:'Маржин-колл, %',l:'Ликвидация, %',weight:'Учёт залога, %'};
-const parse=el=>{const val=el.value.trim().replace(/\s/g,'').replace(',','.');return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(val)?Number(val):NaN};
-function makeInputs(){
-  Object.keys(keys).forEach((k,i)=>{
+function markExample(value){
+  demo=value;
+  $('example').value=value;
+  if(value!=='custom')edited.clear();
+  const left=['c','w','d','n'].filter(k=>!edited.has(k));
+  $('shortDemo').hidden=!left.length;
+  setText('shortDemo',value==='custom'?'Из примера':'Пример');
+  setText('demoHint',value!=='custom'?'Условные суммы. Введите свои значения.':left.length?'Проверьте поля из примера — '+left.map(k=>fields[k][0].toLowerCase()).join(', ')+'.':'Проверьте долг с учётом начисленных процентов.');
+}
+function makeFields(){
+  for(const [k,[name,unit]] of Object.entries(fields)){
     const label=document.createElement('label');
-    label.innerHTML=keys[k]+'<input autocomplete="off" inputmode="decimal" id="a-'+k+'" />';
-    $(i<6?'params':'risk').appendChild(label);
-    $('a-'+k).oninput=()=>{$('source').value='edit';paint()};
-  })
-}
-function showInputs(){for(const k in A)$('a-'+k).value=String(A[k]).replace('.',',')}
-const cls={ok:'safe',near:'warn',mc:'warn',liq:'bad'};
-const stat=(a,b,c)=>'<div class="stat"><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>';
-const line=(data,tag='td',attrs='')=>'<tr '+attrs+'>'+data.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('')+'</tr>';
-const table=(fields,rows)=>'<thead>'+line(fields,'th')+'</thead><tbody>'+rows.join('')+'</tbody>';
-function paint(){
-  let valid=true;
-  for(const k in keys){
-    let el=$('a-'+k),v=parse(el);
-    const ok=Number.isFinite(v)&&(!['c','w','n'].includes(k)||roundBtc(v)===v)&&v<=({days:3650,rate:100,fee:10,pad:60,weight:100,m:100,init:100,l:100,w:10000,c:10000,n:10000}[k]??1e9)&&v>=(['w','pad','fee','rate','days'].includes(k)?0:0.00000001);
-    el.setAttribute('aria-invalid',!ok);valid=valid&&ok;A[k]=v;
+    label.className='field';
+    label.innerHTML='<span>'+name+'</span><span class="value"><input id="field-'+k+'" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>'+unit+'</small></span>';
+    $(isTerm(k)?'thresholdFields':['s','exit'].includes(k)?'testFields':['c','w','d','n'].includes(k)?'coreFields':'riskFields').append(label);
+    const el=inputs(k);
+    el.addEventListener('focus',()=>el.select());
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'){el.blur();if(mobile.matches&&model)$('loanDialog').close()}});
+    el.addEventListener('input',()=>{
+      edited.add(k);markExample('custom');
+      A[k]=parse(el);
+      if(isTerm(k))profiles[A.ex]=Object.fromEntries(profileKeys.map(t=>[t,A[t]]));
+      update();
+    });
+    el.addEventListener('blur',()=>{if(Number.isFinite(A[k])&&el.getAttribute('aria-invalid')!=='true')el.value=formatField(k,A[k])});
   }
-  const msg=!valid?'Проверьте выделенные значения.':!(A.init<A.m&&A.m<A.l)?'Порог выдачи должен быть ниже маржин-колла, а маржин-колл ниже ликвидации.':A.s>=A.p?'Стрессовая цена должна быть ниже исходного курса.':'';
-  $('error').textContent=msg;$('error').hidden=!msg;$('results').hidden=!!msg;
-  $('basis').textContent=$('source').value==='edit'
-    ?'Свои значения. Укажите весь долг с начисленными процентами и проверьте настройки займа.'
-    :'Учебный пример. Курс, позиция и ставка условные. Для своего расчёта замените значения в полях.';
-  $('terms').textContent=msg?'Проверьте параметры':fmt(A.days)+' дн. · '+fmt(A.rate,3)+' % годовых · '+fmt(A.fee,3)+' % на сторону';
-  if(msg){$('overview').textContent=msg;return}
-  model=engine(A);
-  if(own)model.paths.push(model.simulate('own','Свои шаги',own,'Указанные цены и объёмы фиксированы. При смене исходных данных проверьте шаги заново.'));
-  if(!model.paths.some(x=>x.id===chosen))chosen='bounce';
-  const Z=model.now;
-  const warn=Z.status==='liq'?'При '+usd(A.s)+' возможна ликвидация.':Z.status==='mc'?'При снижении до '+usd(A.s)+' возможен маржин-колл.':Z.status==='near'?'Запас меньше заданного.':'На исходный момент запас соблюдён.';
-  const margin=model.need>0
-    ?'Для маржин-колла не выше '+usd(model.cap)+' с учётом процентов без новых займов потребуется дополнительно внести в залог '+btc(ceilBtc(model.need))+'.'
-    :'С учётом процентов без новых займов маржин-колл остаётся не выше '+usd(model.cap)+'.';
-  $('overview').innerHTML='<div class="stats">'+stat('Исходная цена',usd(A.p),'BTC / USDT')+stat('Маржин-колл',usd(Z.mc),'Порог '+fmt(A.m,2)+' %')+stat('Ликвидация',usd(Z.liq),'Порог '+fmt(A.l,2)+' %')+stat('До маржин-колла',pct(Z.gap),'Текущий LTV '+pct(Z.ltv))+'</div><div class="lead"><strong class="'+(Z.status==='ok'?'':'warn')+'">'+warn+'</strong> '+margin+(model.need>A.w?' На кошельке недостаточно BTC.':'')+'</div>';
-  $('explain').textContent='Выберите строку для разбора по шагам. Цена возврата — курс, при котором после продажи части BTC для выплаты долга остаётся '+btc(A.n)+'.';
-  $('compare').innerHTML=table(['Сценарий','Цена возврата','Докупка<br>BTC','Из кошелька<br>BTC','Долг с %<br>USDT','Маржин-колл','Ликвидация','Остаток BTC<br>при '+usd(A.s)],model.paths.map(v=>{
-    const risk=v.fail?'Недоступно':v.status==='liq'?'Ликвидация до '+usd(A.s):v.status==='mc'?'Маржин-колл до '+usd(A.s):v.status==='near'?'Запас меньше цели':'';
-    const pick='<button type="button" class="pick" aria-pressed="'+(v.id===chosen)+'">'+v.name+(risk?'<small class="phoneFlag '+(v.status==='liq'||v.fail?'bad':'warn')+'">'+risk+'</small>':'')+'</button>';
-    let ff=v.fail?['—','—','—','—','—','—','недоступно']:['<span class="'+(v.status==='liq'?'bad val':'hot')+'">'+usd(v.be)+'</span>',fmt(v.buy,8),fmt(v.trans,8),fmt(v.D),'<span class="'+cls[v.status]+'">'+usd(v.mc)+'</span>',usd(v.liq),v.status==='liq'?'<span class="bad">ликвидация</span>':fmt(v.stress,6)+(v.status==='mc'?' *':'')];
-    return line([pick,...ff],'td','data-i="'+v.id+'" class="'+(chosen===v.id?'selected':'')+'"')
-  }));
-  $('foot').textContent='* Маржин-колл возможен до закрытия. При достижении ликвидации точный остаток неизвестен. Порог для заданного запаса — '+usd(model.cap)+' ('+fmt(A.pad,1)+' % ниже '+usd(A.s)+').';
-  $('sizetxt').textContent='Покупка по '+usd(A.p)+' при маржин-колле не выше '+usd(model.cap)+'. Запас до маржин-колла на этом уровне — '+pct(1-model.cap/A.p)+'. Кошелёк и новые покупки учитываются по одному разу.';
-  $('sizes').innerHTML=table(['Перевести<br>из кошелька','Вне залога<br>BTC','Лимит одной<br>выдачи, BTC','Макс. с запасом<br>за все шаги, BTC','Долг с %<br>USDT','Цена возврата','Остаток BTC<br>при '+usd(A.s)],model.sizes.map(({a,rm,stats:t,ok})=>line([btc(a),fmt(t.free,8),fmt(Math.floor(rm.one*10000)/10000,4),ok?fmt(t.buy,4):'<span class="warn">мало залога</span>',ok?fmt(t.D):'—',ok?usd(t.be):'—',ok?fmt(t.stress,6):'—'])));
-  detail();
 }
-function detail(){
-  const v=model.paths.find(t=>t.id===chosen);
-  const issue=v.errors.slice();
-  const body=v.fail?'':'<p class="tiny more">Долг с процентами '+usd(v.D)+'. При '+usd(A.s)+' '+(v.status==='liq'?'есть риск ликвидации.':'после закрытия останется '+btc(v.stress)+'.')+'</p>';
-  let extra='';
-  if(!v.fail){
-    if(v.status==='liq')issue.push('По пути к '+usd(A.s)+' возможна ликвидация. Значение возврата предполагает, что этого не произошло.');
-    if(v.status==='mc')issue.push('При снижении до '+usd(A.s)+' сработает маржин-колл.');
-    if(v.need>.000001)issue.push('Для маржин-колла не выше '+usd(model.cap)+' не хватает '+btc(ceilBtc(v.need))+' залога.'+(v.need>v.free?' Даже всех свободных BTC недостаточно.':''));
-    if(v.breach)issue.push('Хотя бы один этап выходит за заданный запас.');
-    if(v.rows.some(t=>t.multi))issue.push('† Потребуются повторные займы с внесением купленных BTC. Сохранение цены и доступность займов не гарантированы.');
-    if(v.rows.some(t=>t.P>=t.be))issue.push('На одном из уровней цель уже достигнута. Проверьте необходимость более поздних покупок.');
-    const hi=Math.max(A.p,v.price,v.mc,A.s)*1.045,wide=x=>Math.max(0,100*x/hi)+'%';
-    const out=A.exit<=v.liq?'На пути к заданному курсу выхода возможна ликвидация.':'При '+usd(A.exit)+' после закрытия останется <b>'+btc(v.out)+'</b> ('+(v.out-A.n>=0?'+':'')+fmt(v.out-A.n,8)+' BTC к цели).';
-    extra='<div class="sub"><div class="gauge" aria-hidden="true"><i class="red" style="width:'+wide(v.liq)+'"></i><i class="yellow" style="width:'+wide(v.mc-v.liq)+'"></i><i class="green" style="width:'+wide(Math.max(0,v.price-v.mc))+'"></i><i class="mark" style="left:'+wide(A.s)+'"></i></div><div class="legend">'+[['#c7563d','Ликвидация '+usd(v.liq)],['#efb34f','Маржин-колл '+usd(v.mc)],['#0a1f2c','Стресс '+usd(A.s)],['#73c7b1','Цена шага '+usd(v.price)]].map(([color,label])=>'<span style="--clr:'+color+'">'+label+'</span>').join('')+'</div><div class="note">'+out+' В залоге '+btc(v.C)+', отдельно '+btc(v.free)+'.'+body+'</div></div>';
+function preset(id,clear=false,keepView=false){
+  const v=presets[id];
+  if(clear){profiles={};Object.assign(A,venueDefaults(A.ex))}
+  markExample(id);own=null;
+  const rounded=x=>Math.round(x*100)/100;
+  pending=!A.p;
+  Object.assign(A,defaultCosts,{c:v.c,w:v.w,n:v.n,d:pending?null:rounded(v.c*A.p*v.ltv),s:pending?null:rounded(A.p*v.stress),exit:pending?null:rounded(A.p*v.take)});
+  syncFields();
+  if(!keepView){active='base';$('slider').value=50;switchTab('list',false)}
+  update();
+}
+function validation(){
+  let msg='';
+  const maxima={c:10000,w:10000,n:10000,fee:10,rate:100,days:3650,pad:60,init:100,m:100,l:100,weight:100};
+  for(const [k,[name]] of Object.entries(fields)){
+    const v=A[k],isBtc=['c','w','n'].includes(k);
+    const low=['w','rate','days','fee','pad'].includes(k)?0:(isBtc?1e-8:0.0001);
+    let issue='';
+    if(!Number.isFinite(v)||v<low||v>(maxima[k]??1e9))issue=name+' — '+(Number.isFinite(maxima[k])?'от '+fmt(low,8)+' до '+fmt(maxima[k]):'нужно положительное число')+'.';
+    else if(isBtc&&roundBtc(v)!==v)issue='В BTC допустимо до 8 знаков после запятой.';
+    else if(!isBtc&&Math.round(v*1e4)/1e4!==v)issue=name+' — до 4 знаков после запятой.';
+    inputs(k).setAttribute('aria-invalid',String(!!issue));
+    if(!msg)msg=issue;
   }
-  let steps=v.rows.length?'<div class="scroller" role="region" aria-label="Шаги выбранного сценария" tabindex="0"><table id="stepTable">'+table(['Цена шага','В залог из<br>кошелька, BTC','Купить<br>BTC','Новый заём<br>USDT','Долг с %<br>USDT','До маржин-<br>колла','Маржин-колл','Цена возврата'],v.rows.map(t=>line([usd(t.P),fmt(t.move,8),fmt(t.q,8)+(t.multi?' †':''),fmt(t.q*t.P/(1-A.fee/100)),fmt(t.D),pct(t.gap),usd(t.mc),usd(t.be)])))+'</table></div>':'';
-  $('chosen').innerHTML='<div class="pad"><div class="label">Выбранный сценарий</div><h2 style="margin-top:5px">'+v.name+'</h2><p class="light">'+v.desc+'</p></div>'+extra+steps+'<div class="sub">'+(issue.length?'<div class="note alert">'+issue.join(' ')+'</div>':'')+'</div>';
-  document.querySelectorAll('#compare tr[data-i]').forEach(tr=>{const state=tr.dataset.i===chosen;tr.classList.toggle('selected',state);tr.querySelector('button').setAttribute('aria-pressed',state)});
+  if(!msg&&!(A.init<A.m&&A.m<A.l)){msg='Порог выдачи должен быть ниже маржин-колла, а маржин-колл ниже ликвидации.';inputs('m').setAttribute('aria-invalid','true')}
+  if(!msg&&A.s>=A.p){msg='Цена падения должна быть ниже курса '+money(A.p)+'.';inputs('s').setAttribute('aria-invalid','true')}
+  return msg;
 }
-$('compare').onclick=e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;chosen=tr.dataset.i;closeEdit();detail();$('detail').scrollIntoView({block:'nearest'})};
-function closeEdit(){$('order').replaceChildren();$('editor').hidden=true;$('copy').hidden=false;$('formerror').textContent=''}
-function addRow(data){
-  const row=document.createElement('div');row.className='edits';
-  ['Курс, $','Перевести, BTC','Купить, BTC'].forEach((name,i)=>{
-    const label=document.createElement('label'),input=document.createElement('input');
-    label.textContent=name;input.value=fmt(data[i],8);input.inputMode='decimal';input.autocomplete='off';label.appendChild(input);row.appendChild(label)
+function applyVenue(key){
+  A.ex=key;
+  Object.assign(A,profiles[key]||venueDefaults(key));
+  syncFields(profileKeys);
+  $('termsTitle').textContent='Пороги '+venues[key].name;
+  $('termsHint').textContent=key==='bybit'?'Укажите весь залог в BTC и общий долг по криптозаймам. При стандартных условиях Bybit с 93 % LTV возможна отсрочка до 24 часов.':'Пороги Binance Flexible Loan. Проверьте ставку и лимиты своего займа.';
+}
+function updateQuote(){
+  const price=A.p!=null?'$'+fmt(A.p,2):status==='error'?'Указать цену':'—';
+  setText('amount',price);
+  $('price').setAttribute('aria-label','Цена BTC '+price+'. Изменить источник или ввести цену');
+  const label={manual:'Вручную',live:'Онлайн',wait:'Загрузка',stale:'Старая цена',error:'Нет связи'}[status];
+  setText('feed',label);$('feed').dataset.state=status;
+  setText('feedHint',mode==='manual'?'Цена зафиксирована':'Спот · обновление каждые 5 с');
+  setText('stamp',stamp?stamp.toLocaleTimeString('ru-RU'):'');
+  const bad=status==='error'||status==='stale';
+  $('feedError').hidden=!bad;
+  if(bad)setText('feedError',status==='stale'?'Курс не обновился. Используется последняя цена '+venues[A.ex].name+' на '+$('stamp').textContent+'. Повторяем запрос.':'Нет котировки '+venues[A.ex].name+'. Можно ввести цену вручную или выбрать другую биржу.');
+}
+function stopPolling(){
+  revision++;
+  clearTimeout(retryTimer);request?.abort();request=null;
+}
+async function refresh(){
+  if(mode!=='live'||document.hidden||request)return;
+  const token=revision,venue=venues[A.ex],start=Date.now();
+  let value;
+  for(const url of venue.urls){
+    const ac=new AbortController();
+    request=ac;
+    const timeout=setTimeout(()=>ac.abort(),4200);
+    try{
+      const data=await fetch(url,{signal:ac.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+      if(!data.ok)throw Error();
+      const quote=venue.quote(await data.json());
+      if((typeof quote==='string'||typeof quote==='number')&&Number.isFinite(+quote)&&+quote>0){value=+quote;break}
+    }catch{}finally{clearTimeout(timeout)}
+    if(token!==revision)return;
+  }
+  if(token!==revision)return;
+  request=null;
+  if(value){
+    status='live';stamp=new Date();A.p=value;
+    if(pending||demo!=='custom'&&A.s>=value){preset(demo,false,true);return schedule()}
+  }else status=A.p?'stale':'error';
+  update();schedule();
+  function schedule(){retryTimer=setTimeout(refresh,Math.max(1000,5000-(Date.now()-start)))}
+}
+function startLive(){
+  stopPolling();mode='live';status='wait';stamp=null;A.p=null;
+  update();refresh();
+}
+function manual(){
+  const p=parse($('manual'));
+  if(!Number.isFinite(p)||p<1||p>1e9){setText('manualError','Введите цену от 1 до 1 000 000 000.');return}
+  stopPolling();mode=status='manual';stamp=null;A.p=p;
+  $('quoteDialog').close();
+  if(pending||demo!=='custom'&&A.s>=p)preset(demo,false,true);else update();
+}
+function openQuote(){
+  $('manual').value=A.p?fmt(A.p,2):'';
+  setText('manualError','');
+  setText('quoteHint','Спот BTC/USDT · '+venues[A.ex].name+'. Зафиксируйте цену или включите обновление каждые 5 секунд. '+(demo==='custom'?'Введённые суммы сохранятся.':'Если курс опустится до цены падения, учебный пример пересчитается.'));
+  openModal('quoteDialog');$('manual').focus();$('manual').select();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(mode!=='live')return;
+  if(document.hidden){stopPolling();return}
+  if(A.p){status='stale';updateQuote()}
+  refresh();
+});
+document.querySelectorAll('input[name="exchange"]').forEach(el=>{
+  el.addEventListener('change',()=>{if(el.checked){applyVenue(el.value);startLive()}});
+});
+$('manual').onkeydown=e=>{if(e.key==='Enter')manual()};
+$('goLive').onclick=()=>{$('quoteDialog').close();startLive()};
+$('applyPrice').onclick=manual;
+$('price').onclick=openQuote;
+$('example').onchange=e=>preset(e.target.value);
+$('reset').onclick=()=>{preset('demo',true);$('settings').open=false};
+$('defaults').onclick=()=>{delete profiles[A.ex];applyVenue(A.ex);update()};
+function openModal(id){
+  const dialog=$(id);
+  if(!dialog.open)dialog.showModal();
+  dialog.querySelector('.modalBody').scrollTop=0;
+}
+document.querySelectorAll('dialog').forEach(el=>{
+  el.addEventListener('click',e=>{
+    if(e.target.closest('[data-close]'))el.close();
+    if(e.target===el){
+      const r=el.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)el.close();
+    }
   });
-  const remove=document.createElement('button');remove.setAttribute('aria-label','Удалить шаг');remove.textContent='×';remove.onclick=()=>row.remove();row.appendChild(remove);$('order').appendChild(row);
+});
+function moveForm(){
+  if(!mobile.matches&&$('loanDialog').open)$('loanDialog').close();
+  const target=$(mobile.matches?'loanSlot':'dock');
+  if($('loanForm').parentNode!==target)target.append($('loanForm'));
+  if(mobile.matches)$('loanDone').before($('inputError'));
+  else $('loanNow').before($('inputError'));
 }
-$('copy').onclick=()=>{
-  const v=model.paths.find(t=>t.id===chosen);$('order').replaceChildren();$('editor').hidden=false;$('copy').hidden=true;
-  (v.steps.length?v.steps:[[A.p,0,0]]).forEach(([p,a,q],i)=>addRow([p,a,q??v.rows[i]?.q??0]));
-  $('editor').scrollIntoView({block:'nearest'})
+mobile.addEventListener('change',moveForm);
+$('openLoan').onclick=()=>openModal('loanDialog');
+$('loanDone').onclick=()=>{
+  if(model||!A.p)return $('loanDialog').close();
+  const bad=$('loanForm').querySelector('[aria-invalid=true]');
+  if(bad?.closest('details'))$('settings').open=true;
+  bad?.focus();
 };
-$('cancel').onclick=closeEdit;$('add').onclick=()=>addRow([A.p,0,0]);
-$('run').onclick=()=>{
-  const arr=[...$('order').children].map(r=>[...r.querySelectorAll('input')].map(parse));
-  if(!arr.length||arr.some(a=>a.some(x=>!(x>=0&&x<=1e9))||!a[0]||a[1]!==roundBtc(a[1])||a[2]!==roundBtc(a[2]))||arr.reduce((s,a)=>s+a[1],0)>A.w+1e-10){
-    $('formerror').textContent='Проверьте цены и объёмы. У BTC до восьми знаков после запятой. Сумма переводов ограничена кошельком.';return
+$('help').onclick=()=>openModal('helpDialog');
+function update(){
+  updateQuote();
+  const noQuote=!A.p;
+  const issue=noQuote?'':validation();
+  setText('inputError',issue);$('inputError').hidden=!issue;
+  setText('costs',fmt(A.days,2)+' дн. · '+fmt(A.rate,3)+' % годовых · '+fmt(A.fee,3)+' % за сделку');
+  $('blank').hidden=!(issue||noQuote);
+  $('results').hidden=!!issue||noQuote;
+  $('openLoan').disabled=noQuote&&pending;
+  $('loanForm').inert=noQuote&&pending;
+  if(issue||noQuote){
+    model=null;
+    setText('blankTitle',issue?'Проверьте позицию':status==='error'?'Нет связи с биржей':'Получаем курс BTC');
+    setText('blankCopy',issue||'Можно задать цену вручную или выбрать другую биржу.');
+    setText('resolve',issue?'Исправить':'Указать цену');
+    setText('loanSummary',issue||'Нет цены для расчёта');
+    setHTML('loanNow','');setText('miniRisk','');
+    if($('compareDialog').open)$('compareDialog').close();
+    return;
   }
-  own=arr;chosen='own';closeEdit();paint();$('detail').scrollIntoView({block:'nearest'})
-};
-function useExample(id){
-  A={...examples[id]};own=null;chosen='bounce';$('source').value=id;
-  closeEdit();showInputs();paint();
+  model=engine(A);
+  if(own)model.paths.push(model.simulate('own','Свой сценарий',own,'Цены и суммы шагов заданы вручную. При смене исходных данных эти шаги остаются фиксированными.'));
+  if(!model.paths.some(t=>t.id===active))active='base';
+  renderNow();renderResult();renderChoices();renderSteps();renderPledge();
+  if($('compareDialog').open)renderCompare();
 }
-$('source').onchange=()=>useExample($('source').value);
-$('reset').onclick=()=>useExample('demo');
-makeInputs();showInputs();paint();
+$('resolve').onclick=()=>{
+  if(!A.p)return openQuote();
+  if(mobile.matches)openModal('loanDialog');
+  const bad=$('loanForm').querySelector('[aria-invalid=true]');
+  if(bad?.closest('details'))$('settings').open=true;
+  bad?.focus();
+};
+const selected=()=>model.paths.find(v=>v.id===active);
+const riskClass=v=>v.fail?'missing':v.status==='liq'?'danger':v.status==='ok'&&!v.breach&&!v.errors.length?'safe':'warn';
+const riskWord=v=>v.fail?'Недоступно':v.status==='liq'?'Ликвидация':v.status==='grace'?'Отсрочка Bybit':v.status==='mc'?'Маржин-колл':v.status==='near'?'Малый запас':v.breach||v.errors.length?'Проверить шаги':'В пределах запаса';
+const detailLine=(key,value,cl='')=>'<div class="detailLine"><span>'+key+'</span><b class="'+cl+'">'+value+'</b></div>';
+const val=(name,value)=>'<div><small>'+name+'</small><b>'+value+'</b></div>';
+const note=(s,cl='warn')=>'<div class="notice '+cl+'">'+icon(cl==='safe'?'safe':'warn')+'<span>'+s+'</span></div>';
+const actions=n=>n===1?'1 шаг':n>=2&&n<=4?n+' шага':n+' шагов';
+function renderNow(){
+  const v=model.now;
+  const headline=gapText(v.gap);
+  setText('loanSummary',coin(A.c)+' в залоге · долг '+fmt(A.d,2)+' USDT');
+  const warning=A.p<=v.liq?'Зона ликвидации':A.p<=v.grace?'Отсрочка Bybit':v.gap<=0?'Порог маржин-колла пройден':'';
+  setText('miniRisk',(warning||'До маржин-колла '+headline)+' · LTV '+pc(v.ltv));
+  $('miniRisk').className='miniRisk '+(v.gap<=0?'danger':'');
+  const more=v.grace?detailLine('Отсрочка Bybit',money(v.grace)):'';
+  const need=model.need>0?note('Чтобы маржин-колл с процентами был не выше '+money(model.cap)+', нужно ещё '+exact(ceilBtc(model.need))+' залога.'+(model.need>A.w?' На кошельке недостаточно BTC.':'')):'';
+  setHTML('loanNow','<div class="sectionLabel">Риск сейчас</div>'+
+    detailLine('Текущий LTV',pc(v.ltv))+detailLine('До маржин-колла',warning||headline,warning?'danger':'')+
+    detailLine('Маржин-колл',money(v.mc))+more+detailLine('Ликвидация',money(v.liq))+need);
+}
+function riskScale(v){
+  const high=Math.max(v.price,A.s,v.mc),low=Math.max(0,Math.min(v.liq,A.s,v.price));
+  const pad=Math.max(1,(high-low)*.13),origin=Math.max(0,low-pad),end=high+pad;
+  const scale=x=>((x-origin)/(end-origin)*100).toFixed(3)+'%';
+  let tone=riskClass(v);
+  return '<div class="riskBox">'+
+   '<div class="stress '+tone+'">'+icon(tone==='safe'?'safe':'warn')+'<span>При падении до '+money(A.s)+'</span><b>'+riskWord(v)+'</b></div>'+
+   '<div class="track" aria-hidden="true" style="--liq:'+scale(v.liq)+';--mc:'+scale(v.mc)+';--price:'+scale(v.price)+';--stress:'+scale(A.s)+'"><i class="marker"></i><i class="spot"></i></div>'+
+   '<div class="riskLegend"><span><i class="low"></i>Ликвидация<b>'+money(v.liq)+'</b></span><span><i class="mid"></i>Маржин-колл<b>'+money(v.mc)+'</b></span><span><i class="high"></i>'+(v.rows.length?'Курс шага':'Курс BTC')+'<b>'+money(v.price)+'</b></span></div></div>';
+}
+const netAt=(v,price)=>price<=v.liq?'Ликвидация':price<=v.grace?'Отсрочка Bybit':coin(v.T-v.D/price/(1-A.fee/100));
+function renderResult(){
+  const v=selected(),idx=model.paths.indexOf(v);
+  setText('selected',v.name);
+  setText('counter','Сценарий '+(idx+1)+' из '+model.paths.length+' · '+(A.days?fmt(A.days,2)+' дн.':'сейчас'));
+  setText('stepsText',v.rows.length&&!v.fail?actions(v.rows.length):'Подробнее');
+  if(v.fail){
+    setHTML('metrics','<div class="noResult">'+icon('warn')+'<strong>Сценарий недоступен</strong><p>'+v.errors.join(' ')+'</p></div>');
+    return;
+  }
+  const diff=v.out-A.n;
+  const enough=diff>=-0.000000005;
+  const liveExit=A.exit>v.liq;
+  const previous=model.paths[0].be;
+  const change=Number.isFinite(previous)&&Number.isFinite(v.be)&&Math.abs(previous-v.be)>=1?
+     (previous>v.be?'На '+money(previous-v.be)+' ниже':'На '+money(v.be-previous)+' выше')+', чем без изменений':'';
+  const target=Number.isFinite(v.be)?money(v.be):'Нет';
+  const desc=liveExit?(A.exit<=v.grace?'Отсрочка Bybit':A.exit<=v.mc?'Маржин-колл на выходе':Math.abs(diff)<.000000005?'Цель достигнута':(enough?'+':'−')+coin(Math.abs(diff))+' к цели'):'До выхода возможна ликвидация';
+  const summary='<div class="keyMetrics"><div><small>Остаток при '+money(A.exit)+'</small><strong>'+(liveExit?fmt(v.out,5)+' <em>BTC</em>':'—')+'</strong><span class="'+(enough&&A.exit>v.mc?'safe':'warn')+'">'+desc+'</span></div>'+
+   '<div><small>Возврат '+coin(A.n)+'</small><strong>'+target+'</strong><span>'+(Number.isFinite(v.be)?change||'Цена безубытка в BTC':'Не хватает монет до цели')+'</span></div></div>';
+  const notice=v.errors.length||v.breach||v.grace&&v.status==='grace'?'<p class="riskFoot">'+(v.errors[0]|| (v.status==='grace'?'LTV от 93 % может привести к отложенной ликвидации.':'На одном из шагов запас меньше заданного.'))+'</p>':'';
+  setHTML('metrics',summary+riskScale(v)+notice);
+}
+function choose(id,focus=false){
+  if(!model)return;
+  active=id;renderResult();renderChoices();renderSteps();
+  if(focus){
+    if($('result').getBoundingClientRect().top<0)$('result').scrollIntoView({block:'start'});
+    $('selected').setAttribute('tabindex','-1');$('selected').focus({preventScroll:true});
+  }
+}
+function cycle(direction){
+  if(!model)return;
+  const idx=model.paths.indexOf(selected()),count=model.paths.length;
+  choose(model.paths[(idx+direction+count)%count].id);
+}
+$('prev').onclick=()=>cycle(-1);
+$('next').onclick=()=>cycle(1);
+function pathGlyph(v){
+  const prices=[A.p];
+  v.rows.forEach((s,i)=>{
+    if(i===1&&['bounce','fast','wait'].includes(v.id))prices.push(A.s);
+    prices.push(s.P);
+  });
+  if(prices.length<2)prices.push(A.p);
+  const x=i=>3+i*42/(prices.length-1);
+  const y=p=>Math.max(4,Math.min(28,16-36*(p/A.p-1)));
+  const points=prices.map((p,i)=>x(i).toFixed(2)+','+y(p).toFixed(2)).join(' ');
+  return '<svg class="pathGlyph" viewBox="0 0 48 32" aria-hidden="true"><polyline points="'+points+'"/>'+prices.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(p)+'" r="2"/>').join('')+'</svg>';
+}
+function renderChoices(){
+  setText('riskAt','Риск при '+money(A.s));
+  const host=$('choices'),ids=model.paths.map(t=>t.id).join('-');
+  if(host.dataset.ids!==ids){
+    host.innerHTML=model.paths.map(v=>'<button class="choice" data-key="'+v.id+'"><span class="glyph"></span><span class="rowLabel"><b>'+v.name+'</b><small></small></span><span class="rowValue"><b></b><small></small></span><span class="radio">'+icon('check')+'</span></button>').join('');
+    host.dataset.ids=ids;
+  }
+  [...host.children].forEach((el,i)=>{
+    const v=model.paths[i];
+    el.setAttribute('aria-pressed',String(active===v.id));
+    const label=v.fail?'Проверить условия':(v.buy?'+'+coin(v.buy):'Без покупки')+(v.steps.length?' · '+actions(v.steps.length):'');
+    el.querySelector('.rowLabel small').textContent=label;
+    el.querySelector('.rowValue b').textContent=v.fail?'—':money(v.be);
+    const statusEl=el.querySelector('.rowValue small');
+    statusEl.textContent=riskWord(v);statusEl.className=riskClass(v);
+    el.querySelector('.glyph').innerHTML=pathGlyph(v);
+  });
+}
+$('choices').onclick=e=>{const el=e.target.closest('button[data-key]');if(el)choose(el.dataset.key,true)};
+function renderSteps(){
+  const v=selected();
+  setText('stepName',v.name);setText('stepNote',v.desc);
+  const errors=v.errors.slice();
+  if(!v.fail){
+    if(v.status==='liq')errors.push('При снижении до '+money(A.s)+' возможна ликвидация. Цена возврата рассчитана для случая, когда этого не произошло.');
+    if(v.need>1e-8)errors.push('Ещё '+exact(ceilBtc(v.need))+' залога потребуется для маржин-колла не выше '+money(model.cap)+'.'+(v.need>v.free?' Свободных BTC недостаточно.':''));
+    if(v.rows.some(t=>t.P>=t.be))errors.push('На одном из уровней цель уже достигнута. Проверьте необходимость следующего шага.');
+    if(v.rows.some(t=>t.multi))errors.push('Некоторые покупки требуют нескольких займов с пополнением залога по одной цене.');
+  }
+  const summary=v.fail?'':'<div class="facts">'+val('Всего докупить',exact(v.buy))+val('Из кошелька',exact(v.trans))+val('В залоге',exact(v.C))+val('Свободно',exact(v.free))+val('Долг с процентами',fmt(v.D,2)+' USDT')+val('При '+money(A.s),netAt(v,A.s))+'</div>'+
+    (v.grace?detailLine('Отсрочка Bybit',money(v.grace)):'');
+  const cards=v.rows.map((v,i)=>'<div class="step"><div class="sectionHead"><h3><span class="number">'+(i+1)+'</span>'+money(v.P)+'</h3><b class="buy">'+(v.q?'+'+exact(v.q):'Без покупки')+'</b></div>'+
+    detailLine('Перевести в залог',exact(v.move))+detailLine('Новый заём',fmt(v.q*v.P/(1-A.fee/100),2)+' USDT')+
+    detailLine('Долг с процентами',fmt(v.D,2)+' USDT')+detailLine('Маржин-колл',money(v.mc))+detailLine('До маржин-колла',gapText(v.gap),v.over?'warn':'')+
+    detailLine('Цена возврата',money(v.be))+(v.multi?'<small class="warn">Повторные займы</small>':'')+'</div>').join('');
+  setHTML('stepsInfo',summary+errors.map(e=>note(e)).join('')+cards);
+}
+function renderPledge(){
+  if(!model)return;
+  const fraction=+$('slider').value,p=A.p;
+  const moved=roundBtc(A.w*fraction/100),limit=model.room(p,moved,0,0);
+  const v=model.state(moved,limit.max,p*limit.max/(1-A.fee/100),p);
+  const blocked=p<=model.now.liq||(A.c+moved)*p>venues[A.ex].pledgeMax;
+  const ready=!blocked&&moved>=model.need-1e-10;
+  $('slider').style.setProperty('--pos',fraction+'%');
+  $('slider').disabled=!A.w;
+  setText('pledgeNote','От исходной позиции по '+money(p)+'. Маржин-колл не выше '+money(model.cap)+'.');
+  setText('quantity',exact(moved));setText('free','Останется '+coin(A.w-moved));
+  $('slider').setAttribute('aria-valuetext',fraction+' %, '+exact(moved));
+  $('ticks').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.pct===fraction)));
+  const status=blocked?note(p<=model.now.liq?'Исходная позиция уже в зоне ликвидации. Проверьте заём на бирже.':'Превышен принятый лимит обеспечения.'):ready?note('При заданном запасе доступно до '+exact(v.buy)+(v.buy>limit.one?' в несколько займов.':' за один заём.'),'safe'):
+    note('Для заданного запаса не хватает '+exact(ceilBtc(model.need-moved))+' залога.');
+  setHTML('limits',status+detailLine('Разово без учёта запаса',blocked?'—':exact(Math.floor(limit.one*10000)/10000))+
+    detailLine('Максимум с запасом',ready?exact(v.buy):'—')+detailLine('Долг с процентами',ready?fmt(v.D,2)+' USDT':'—')+
+    detailLine('Цена возврата',ready?money(v.be):'—')+detailLine('Остаток при '+money(A.s),ready?netAt(v,A.s):'—')+
+    '<p class="hint">Лимиты округлены вниз до 0,0001 BTC. Изменение цены и ставок влияет на объём.</p>');
+  setHTML('amounts',model.sizes.map(({a,rm,stats:t,ok})=>p<=model.now.liq||(A.c+a)*p>venues[A.ex].pledgeMax?detailLine('В залог '+exact(a),'Недоступно'):'<div class="amountRow">'+detailLine('В залог '+exact(a),ok?money(t.be):'Мало залога')+
+    '<small>Свободно '+coin(t.free)+' · Разово '+exact(Math.floor(rm.one*1e4)/1e4)+'</small>'+
+    (ok?'<small>Купить до '+exact(t.buy)+' · Долг '+fmt(t.D)+' USDT</small><small>При '+money(A.s)+' останется '+netAt(t,A.s)+'</small>':'')+'</div>').join(''));
+}
+$('slider').oninput=renderPledge;
+$('ticks').innerHTML=[0,25,50,75,100].map(t=>'<button data-pct="'+t+'">'+t+' %</button>').join('');
+$('ticks').onclick=e=>{const t=e.target.closest('button');if(t){$('slider').value=t.dataset.pct;renderPledge()}};
+function switchTab(id,scroll){
+  for(const name of ['list','steps','pledge']){
+    $(name).hidden=name!==id;
+    const tab=$('tab-'+name);
+    tab.tabIndex=name===id?0:-1;tab.setAttribute('aria-selected',String(name===id));
+  }
+  if(scroll){
+    $('explore').scrollIntoView({block:'start'});
+    $('tab-'+id).focus({preventScroll:true});
+  }
+}
+const tabs=[...document.querySelectorAll('[role=tab]')];
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>switchTab(tab.getAttribute('aria-controls'),false);
+  tab.onkeydown=e=>{
+    const idx=({ArrowRight:(i+1)%3,ArrowLeft:(i+2)%3,Home:0,End:2})[e.key];
+    if(idx!=null){e.preventDefault();tabs[idx].focus();tabs[idx].click()}
+  };
+});
+$('toSteps').onclick=()=>switchTab('steps',true);
+function renderCompare(){
+  if(!model)return;
+  const pair=['pickA','pickB'].map(id=>model.paths.find(v=>v.id===$(id).value));
+  if(!pair.every(Boolean))return;
+  setText('nameA',pair[0].name);setText('nameB',pair[1].name);
+  const row=(title,get,accent=false)=>'<div class="compareRow'+(accent?' highlight':'')+'"><small>'+title+'</small><div class="dual">'+pair.map(v=>'<b>'+(v.fail?'—':get(v))+'</b>').join('')+'</div></div>';
+  const labels=pair.map(v=>'<span class="'+riskClass(v)+'">'+riskWord(v)+'</span>').join('');
+  const warning=pair.some(v=>v.fail||v.status==='liq')?note('Цены возврата предполагают погашение до ликвидации. Недоступные варианты не рассчитываются.'):'';
+  setHTML('comparison','<small class="muted">Риск при '+money(A.s)+'</small><div class="dual riskPair">'+labels+'</div>'+row('Цена возврата '+coin(A.n),v=>money(v.be),true)+
+    row('Остаток при '+money(A.exit),v=>netAt(v,A.exit))+row('Остаток при '+money(A.s),v=>netAt(v,A.s))+
+    row('Долг с процентами, USDT',v=>fmt(v.D,2))+row('Маржин-колл',v=>money(v.mc))+
+    (model.now.grace?row('Отсрочка Bybit',v=>money(v.grace)):'')+row('Ликвидация',v=>money(v.liq))+
+    row('Перевести из кошелька',v=>exact(v.trans))+row('Докупить на заём',v=>exact(v.buy))+
+    row('Итого в залоге',v=>exact(v.C))+row('Свободный остаток',v=>exact(v.free))+warning);
+}
+$('compare').onclick=()=>{
+  const options=model.paths.map(v=>'<option value="'+v.id+'">'+v.name+'</option>').join('');
+  $('pickA').innerHTML=options;$('pickB').innerHTML=options;
+  $('pickA').value=active;$('pickB').value=active==='base'?'bounce':'base';
+  renderCompare();openModal('compareDialog');
+};
+for(const id of ['pickA','pickB'])$(id).onchange=renderCompare;
+function numberDraft(){
+  [...$('draft').children].forEach((el,i)=>{
+    el.querySelector('b').textContent='Шаг '+(i+1);
+    el.querySelector('button').setAttribute('aria-label','Удалить шаг '+(i+1));
+  });
+}
+function addDraft(vals){
+  const step=document.createElement('div');step.className='draftStep';
+  step.innerHTML='<div class="flex"><b></b><button class="icon">'+icon('close')+'</button></div>';
+  const grid=document.createElement('div');grid.className='editGrid';
+  ['Курс, $','В залог, BTC','Купить, BTC'].forEach((s,i)=>{
+    const label=document.createElement('label');
+    label.textContent=s;
+    const input=document.createElement('input');
+    input.type='text';input.inputMode='decimal';input.autocomplete='off';input.enterKeyHint='done';
+    input.value=fmt(vals[i],8);input.onfocus=()=>input.select();
+    label.append(input);grid.append(label);
+  });
+  step.append(grid);
+  step.querySelector('button').onclick=()=>{step.remove();numberDraft();$('add').focus({preventScroll:true})};
+  $('draft').append(step);numberDraft();
+}
+function edit(fresh=false){
+  const v=selected();$('draft').replaceChildren();setText('draftError','');
+  if(fresh||!v.steps.length)addDraft([A.p,0,0]);
+  else v.steps.forEach(([p,a,q],i)=>addDraft([p,a,q??v.rows[i]?.q??0]));
+  openModal('editDialog');
+}
+$('editSteps').onclick=()=>edit();
+$('create').onclick=()=>edit(true);
+$('add').onclick=()=>{addDraft([A.p,0,0]);$('draft').lastElementChild.scrollIntoView({block:'nearest'})};
+$('save').onclick=()=>{
+  const arr=[...$('draft').children].map(el=>[...el.querySelectorAll('input')].map(parse));
+  let issue='';
+  if(!model)issue='Проверьте цену и параметры позиции.';
+  else if(!arr.length)issue='Добавьте хотя бы один шаг.';
+  else if(arr.some(r=>r.some(v=>!Number.isFinite(v)||v<0||v>1e9)||!r[0]||r.some(v=>roundBtc(v)!==v)))issue='Введите положительный курс и объёмы с точностью до 8 знаков.';
+  else if(arr.reduce((sum,r)=>sum+r[1],0)>A.w+1e-10)issue='Общая сумма переводов превышает остаток на кошельке.';
+  if(issue){setText('draftError',issue);$('draftError').scrollIntoView({block:'nearest'});return}
+  own=arr;active='own';markExample('custom');
+  $('editDialog').close();switchTab('steps');update();$('result').scrollIntoView({block:'start'});
+};
+makeFields();
+applyVenue('binance');$('binance').checked=true;
+moveForm();preset('demo');startLive();
 
-</script></body></html>
+</script>
+</body></html>
