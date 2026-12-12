@@ -1,5 +1,5 @@
-import {venues,venueDefaults,defaultCosts,profileKeys} from './config.js';
-import {engine,roundBtc,ceilBtc,flexFactor} from './engine.js';
+import {venues,venueDefaults,defaultCosts,profileKeys,examples} from './config.js';
+import {engine,roundBtc,flexFactor} from './engine.js';
 import {$,icon,fmt,money,coin,exact,pc,gapText,parse,setText,setHTML,openModal} from './ui.js';
 
 export function initScenarios(openQuote,position){
@@ -21,12 +21,12 @@ const profile=()=>A.ex+'-'+A.product;
 const moneyUS=x=>fmt(x,2)+' USDT';
 const interestTitle=()=>fixed()?'Удержат по новым займам':'Будущие проценты';
 const rateLabel=()=>fmt(A.rate,4)+' % годовых';
-const loanRates={flex:9,fixed:9};
+const loanRates={flex:defaultCosts.rate,fixed:defaultCosts.rate};
 let forecast=0,term=30;
 function formatField(k,value){return fmt(value,['c','w','n'].includes(k)?8:4)}
 function syncFields(keys){
   for(const k of keys){
-    inputs(k).value=A[k]==null?'':formatField(k,A[k]);
+    inputs(k).value=Number.isFinite(A[k])?formatField(k,A[k]):'';
     inputs(k).removeAttribute('aria-invalid');
   }
 }
@@ -38,6 +38,9 @@ function makeFields(){
     label.innerHTML='<span>'+name+'</span><span class="value"><input id="field-'+k+'" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>'+unit+'</small></span>';
     $(isTerm(k)?'thresholdFields':['s','exit'].includes(k)?'testFields':k==='n'?'goalField':['days','rate'].includes(k)?'rateFields':'riskFields').append(label);
     const el=inputs(k);
+    if(k==='n')el.placeholder=examples.target;
+    else if(k==='s'||k==='exit')el.placeholder='Цена BTC';
+    else if(!isTerm(k))el.placeholder=formatField(k,defaultCosts[k]);
     if(k==='days')el.inputMode='numeric';
     el.addEventListener('focus',()=>el.select());
     el.addEventListener('keydown',e=>{
@@ -62,6 +65,7 @@ function priceLevels(){
   refreshLevels=!A.p;
   A.s=A.p?Math.round(A.p*70)/100:null;
   A.exit=A.p?Math.round(A.p*150)/100:null;
+  for(const k of ['s','exit'])inputs(k).placeholder=A.p?formatField(k,A[k]):'Цена BTC';
   syncFields(['s','exit']);
 }
 function resetSteps(){
@@ -139,6 +143,7 @@ function validation(){
 function applyVenue(key){
   A.ex=key;
   const defaults=venueDefaults(key,A.product);
+  for(const k of profileKeys)inputs(k).placeholder=formatField(k,defaults[k]);
   const pos=position();
   if(!fixed()&&pos.ex===key&&pos.mc>defaults.init&&pos.liq>pos.mc&&pos.weight>0){
     Object.assign(defaults,{m:pos.mc,l:pos.liq,weight:pos.weight});
@@ -264,6 +269,7 @@ function update(){
   $('results').hidden=!!issue||noQuote;
   if(issue||noQuote){
     model=null;$('estimate').hidden=true;
+    if($('editDialog').open)previewDraft();
     setText('blankTitle',issue?'Проверьте позицию':status==='error'?'Нет связи с биржей':'Получаем курс BTC');
     setText('blankCopy',issue||'Можно задать цену вручную или выбрать другую биржу.');
     setText('resolve',issue?'Исправить':'Указать цену');
@@ -273,7 +279,8 @@ function update(){
     return;
   }
   model=engine(A);
-  if(own)model.paths.push(model.simulate('own','Свой сценарий',own,'Цены и суммы шагов заданы вручную. При смене исходных данных эти шаги остаются фиксированными.'));
+  if(own)model.paths.push(model.simulate('own','Свой сценарий',own,'Учитываются только введённые покупки и переводы. Недостающий залог не добавляется автоматически.'));
+  if($('editDialog').open)previewDraft();
   if(!model.paths.some(t=>t.id===active))active='base';
   renderEstimate();
   if(setup)return;
@@ -285,8 +292,18 @@ $('resolve').onclick=()=>{
   focusField($('loanForm').querySelector('[aria-invalid=true]')||$('termsDialog').querySelector('[aria-invalid=true]'));
 };
 const selected=()=>model.paths.find(v=>v.id===active);
-const riskClass=v=>v.fail?'missing':v.status==='liq'?'danger':v.status==='ok'&&!v.breach&&!v.errors.length?'safe':'warn';
-const riskWord=v=>v.fail?'Недоступно':v.status==='liq'?'Ликвидация':v.status==='grace'?'Отсрочка Bybit':v.status==='mc'?'Маржин-колл':v.status==='near'?'Малый запас':v.breach||v.errors.length?'Проверить шаги':'В пределах запаса';
+const riskClass=v=>v.fail?'missing':v.status==='liq'?'danger':v.status==='ok'?'safe':'warn';
+const riskWord=v=>v.fail?'Недоступно':v.status==='liq'?'Ликвидация':v.status==='grace'?'Отсрочка Bybit':v.status==='mc'?'Маржин-колл':v.status==='near'?'Малый запас':'Без маржин-колла';
+const planResult=v=>v.over?'Ещё '+exact(v.planNeed):'Залога хватает';
+const planWarning=v=>v.planNeed>v.free?'На кошельке только '+exact(v.free)+'.':
+  (v.C+v.planNeed)*v.price>model.market.pledgeMax?'С этим переводом будет превышен лимит залога.':'';
+function planLine(v){
+  const warning=v.over&&planWarning(v);
+  return detailLine('Для планки '+money(v.limit),planResult(v),v.over?'warn':'safe')+
+    (warning?'<small class="danger">'+warning+'</small>':'');
+}
+const stressLine=v=>detailLine('При возврате к '+money(A.s),riskWord(v),riskClass(v));
+const repeatNote=v=>v.multi?'<small class="warn">Нужны повторные займы по одной цене.</small>':'';
 const detailLine=(key,value,cl='')=>'<div class="detailLine"><span>'+key+'</span><b class="'+cl+'">'+value+'</b></div>';
 const val=(name,value)=>'<div><small>'+name+'</small><b>'+value+'</b></div>';
 const note=(s,cl='warn')=>'<div class="notice '+cl+'">'+icon(cl==='safe'?'safe':'warn')+'<span>'+s+'</span></div>';
@@ -299,7 +316,7 @@ function renderNow(){
   setText('miniRisk',(warning||'До маржин-колла '+headline)+' · LTV '+pc(v.ltv));
   $('miniRisk').className='miniRisk '+(v.gap<=0?'danger':'');
   const more=v.grace?detailLine('Отсрочка Bybit',money(v.grace)):'';
-  const need=model.need>0?note('Чтобы маржин-колл '+(!fixed()&&A.days?'с процентами ':'')+'был не выше '+money(model.cap)+', нужно ещё '+exact(ceilBtc(model.need))+' залога.'+(model.need>A.w?' На кошельке недостаточно BTC.':'')):'';
+  const need=model.need>0?note('До докупок для исходной планки '+money(model.cap)+(!fixed()&&A.days?' с процентами':'')+' нужно ещё '+exact(model.need)+' залога.'+(model.need>A.w?' На кошельке недостаточно BTC.':'')):'';
   setHTML('loanNow','<div class="sectionLabel">Риск сейчас</div>'+
     detailLine('Текущий LTV',pc(v.ltv))+detailLine('До маржин-колла',warning||headline,warning?'danger':'')+
     detailLine('Маржин-колл',money(v.mc))+more+detailLine('Ликвидация',money(v.liq))+need);
@@ -310,7 +327,10 @@ function riskScale(v){
   const pad=Math.max(1,(high-low)*.13),origin=Math.max(0,low-pad),end=high+pad;
   const scale=x=>((x-origin)/(end-origin)*100).toFixed(3)+'%';
   let tone=riskClass(v);
+  const plan=v.customLimit||v.id==='own'?'<div class="stress planResult '+(v.over?'warn':'safe')+'">'+
+    icon(v.over?'warn':'check')+'<span>Планка '+money(v.limit)+'</span><b>'+planResult(v)+'</b></div>':'';
   return '<div class="riskBox">'+
+   plan+
    '<div class="stress '+tone+'">'+icon(tone==='safe'?'safe':'warn')+'<span>При падении до '+editValue('s',money(A.s))+'</span><b>'+riskWord(v)+'</b></div>'+
    '<div class="track" aria-hidden="true" style="--liq:'+scale(v.liq)+';--mc:'+scale(v.mc)+';--price:'+scale(v.price)+';--stress:'+scale(A.s)+'"><i class="marker"></i><i class="spot"></i></div>'+
    '<div class="riskLegend"><span><i class="low"></i>Ликвидация<b>'+money(v.liq)+'</b></span><span><i class="mid"></i>Маржин-колл<b>'+money(v.mc)+'</b></span><span><i class="high"></i>'+(v.rows.length?'Курс шага':'Курс BTC')+'<b>'+money(v.price)+'</b></span></div></div>';
@@ -335,7 +355,12 @@ function renderResult(){
   const desc=liveExit?(A.exit<=v.grace?'Отсрочка Bybit':A.exit<=v.mc?'Маржин-колл на выходе':Math.abs(diff)<.000000005?'Цель достигнута':(enough?'+':'−')+coin(Math.abs(diff))+' к цели'):'До выхода возможна ликвидация';
   const summary='<div class="keyMetrics"><div><small>Остаток при '+editValue('exit',money(A.exit))+'</small><strong>'+(liveExit?fmt(v.out,5)+' <em>BTC</em>':'—')+'</strong><span class="'+(enough&&A.exit>v.mc?'safe':'warn')+'">'+desc+'</span></div>'+
    '<div><small>'+(customGoal?'Своя цель ':'Возврат ')+editValue('n',coin(A.n))+'</small><strong>'+target+'</strong><span>'+(Number.isFinite(v.be)?change||'Цена безубытка в BTC':'Не хватает монет до цели')+'</span></div></div>';
-  const notice=v.errors.length||v.breach||v.grace&&v.status==='grace'?'<p class="riskFoot">'+(v.errors[0]|| (v.status==='grace'?'LTV от 93 % может привести к отложенной ликвидации.':'На одном из шагов запас меньше заданного.'))+'</p>':'';
+  const missed=v.rows.findIndex(t=>t.over);
+  const warning=v.errors[0]||(v.over&&planWarning(v))||
+    (missed>=0&&missed<v.rows.length-1?'На шаге '+(missed+1)+' превышена планка маржин-колла.':
+      v.status==='grace'?'LTV от 93 % может привести к отложенной ликвидации.':
+      v.over&&!v.customLimit&&v.id!=='own'?'Маржин-колл выше заданной планки.':'');
+  const notice=warning?'<p class="riskFoot">'+warning+'</p>':'';
   const cost=v.interest>0?'<div class="forecastCost">'+interestTitle()+' <b>'+moneyUS(v.interest)+'</b></div>':'';
   const editing=document.activeElement?.dataset.edit;
   setHTML('metrics',summary+cost+riskScale(v)+notice);
@@ -378,7 +403,7 @@ function renderChoices(){
   [...host.children].forEach((el,i)=>{
     const v=model.paths[i];
     el.setAttribute('aria-pressed',String(active===v.id));
-    const label=v.fail?'Проверить условия':v.rows.some(t=>t.underMin)?'Ниже минимума':(v.buy?'+'+coin(v.buy):'Без покупки')+(v.steps.length?' · '+actions(v.steps.length):'');
+    const label=v.fail?'Проверить условия':v.rows.some(t=>t.underMin)?'Ниже минимума':v.breach?'Планка превышена':v.errors.length?'Проверить шаги':(v.buy?'+'+coin(v.buy):'Без покупки')+(v.steps.length?' · '+actions(v.steps.length):'');
     el.querySelector('.rowLabel small').textContent=label;
     el.querySelector('.rowValue b').textContent=v.fail?'—':money(v.be);
     const statusEl=el.querySelector('.rowValue small');
@@ -392,19 +417,20 @@ function renderSteps(){
   setText('stepName',v.name);setText('stepNote',v.desc);
   const errors=v.errors.slice();
   if(!v.fail){
-    if(v.status==='liq')errors.push('При снижении до '+money(A.s)+' возможна ликвидация. Цена возврата рассчитана для случая, когда этого не произошло.');
-    if(v.need>1e-8)errors.push('Ещё '+exact(ceilBtc(v.need))+' залога потребуется для маржин-колла не выше '+money(model.cap)+'.'+(v.need>v.free?' Свободных BTC недостаточно.':''));
+    if(v.status==='liq')errors.push('При падении до '+money(A.s)+' возможна ликвидация до достижения цели.');
+    if(v.need>1e-10&&(!v.rows.length||v.limit!==model.cap))errors.push('Для исходной планки '+money(model.cap)+' нужно ещё '+exact(v.need)+' залога.'+(v.need>v.free?' На кошельке только '+exact(v.free)+'.':''));
     if(v.rows.some(t=>t.P>=t.be))errors.push('На одном из уровней цель уже достигнута. Проверьте необходимость следующего шага.');
-    if(v.rows.some(t=>t.multi))errors.push('Некоторые покупки требуют нескольких займов с пополнением залога по одной цене.');
   }
   const summary=v.fail?'':'<div class="facts">'+val('Всего докупить',exact(v.buy))+val('Из кошелька',exact(v.trans))+val('В залоге',exact(v.C))+val('Свободно',exact(v.free))+val('К погашению',fmt(v.D,2)+' USDT')+val('При '+money(A.s),netAt(v,A.s))+'</div>'+
     (v.grace?detailLine('Отсрочка Bybit',money(v.grace)):'');
   const cards=v.rows.map((v,i)=>'<div class="step"><div class="sectionHead"><h3><span class="number">'+(i+1)+'</span>'+money(v.P)+'</h3><b class="buy">'+(v.q?'+'+exact(v.q):'Без покупки')+'</b></div>'+
     detailLine('Перевести в залог',exact(v.move))+detailLine('Новый заём',moneyUS(v.borrowed))+
     (fixed()&&v.q?detailLine('Удержат сразу',moneyUS(v.borrowed*model.prepaid))+detailLine('На руки',moneyUS(v.borrowed*(1-model.prepaid))):'')+
-    detailLine('К погашению',fmt(v.D,2)+' USDT')+detailLine('Маржин-колл',money(v.mc))+detailLine('До маржин-колла',gapText(v.gap),v.over?'warn':'')+
-    detailLine('Цена возврата',money(v.be))+(v.multi?'<small class="warn">Повторные займы</small>':'')+'</div>').join('');
-  setHTML('stepsInfo',summary+errors.map(e=>note(e)).join('')+cards);
+    detailLine('К погашению',fmt(v.D,2)+' USDT')+detailLine('Цена возврата',money(v.be))+
+    repeatNote(v)+
+    '<div class="stepRisk">'+detailLine('Маржин-колл',money(v.mc)+' · '+(v.gap>0?'запас ':'')+gapText(v.gap))+
+    planLine(v)+stressLine(v)+'</div></div>').join('');
+  setHTML('stepsInfo',summary+(errors.length?note(errors.join(' ')):'')+cards);
 }
 function renderPledge(){
   if(!model)return;
@@ -415,12 +441,12 @@ function renderPledge(){
   const ready=!blocked&&moved>=model.need-1e-10;
   $('slider').style.setProperty('--pos',fraction+'%');
   $('slider').disabled=!A.w;
-  setText('pledgeNote','От исходной позиции по '+money(p)+'. Маржин-колл не выше '+money(model.cap)+'.');
+  setText('pledgeNote','От исходной позиции по '+money(p)+'. Исходная планка маржин-колла '+money(model.cap)+'.');
   setText('quantity',exact(moved));setText('free','Останется '+coin(A.w-moved));
   $('slider').setAttribute('aria-valuetext',fraction+' %, '+exact(moved));
   $('ticks').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.pct===fraction)));
   const status=blocked?note(p<=model.now.liq?'Исходная позиция уже в зоне ликвидации. Проверьте заём на бирже.':'Превышен принятый лимит обеспечения.'):ready&&limit.belowMin?note('Только расчёт. При заданном запасе нет возможности оформить минимальный заём Binance на 50 000 USDT.'):ready?note('Расчётный предел с запасом — '+exact(v.buy)+(v.buy>limit.one?' в несколько займов.':' за один заём.'),'safe'):
-    note('Для заданного запаса не хватает '+exact(ceilBtc(model.need-moved))+' залога.');
+    note('Для заданного запаса не хватает '+exact(roundBtc(model.need-moved))+' залога.');
   setHTML('limits',status+detailLine('Разово без учёта запаса',blocked?'—':exact(Math.floor(limit.one*10000)/10000))+
     detailLine('Максимум с запасом',ready?exact(v.buy):'—')+detailLine('К погашению',ready?fmt(v.D,2)+' USDT':'—')+
     detailLine('Цена возврата',ready?money(v.be):'—')+detailLine('Остаток при '+money(A.s),ready?netAt(v,A.s):'—')+
@@ -465,6 +491,7 @@ function renderCompare(){
   setHTML('comparison','<small class="muted">'+(fixed()?'Фикс.':'Flex')+' · '+rateLabel()+' · '+periodText(A.days)+'</small>'+minNote+'<div class="hint">Риск при '+money(A.s)+'</div><div class="dual riskPair">'+labels+'</div>'+row('Цена возврата '+coin(A.n),v=>money(v.be),true)+
     row('Остаток при '+money(A.exit),v=>netAt(v,A.exit))+row('Остаток при '+money(A.s),v=>netAt(v,A.s))+
     row('К погашению, USDT',v=>fmt(v.D,2))+(A.days?row(interestTitle()+', USDT',v=>fmt(v.interest,2)):'')+row('Маржин-колл',v=>money(v.mc))+
+    (pair.some(v=>v.customLimit||v.id==='own')?row('Планка в конце сценария',v=>money(v.limit))+row('Ещё залога до этой планки',v=>exact(v.planNeed)):'')+
     (model.now.grace?row('Отсрочка Bybit',v=>money(v.grace)):'')+row('Ликвидация',v=>money(v.liq))+
     row('Перевести из кошелька',v=>exact(v.trans))+row('Докупить на заём',v=>exact(v.buy))+
     row('Итого в залоге',v=>exact(v.C))+row('Свободный остаток',v=>exact(v.free))+warning);
@@ -477,13 +504,18 @@ $('compare').onclick=()=>{
 };
 for(const id of ['pickA','pickB'])$(id).onchange=renderCompare;
 function numberDraft(){
+  setText('draftError','');
   [...$('draft').children].forEach((el,i)=>{
-    el.querySelector('b').textContent='Шаг '+(i+1);
+    const label='Шаг '+(i+1);
+    el.querySelector('b').textContent=label;
+    el.setAttribute('aria-label',label);
     el.querySelector('button').setAttribute('aria-label','Удалить шаг '+(i+1));
   });
+  previewDraft();
 }
-function addDraft(vals){
+function addDraft(vals,rule){
   const step=document.createElement('div');step.className='draftStep';
+  step.setAttribute('role','group');
   step.innerHTML='<div class="flex"><b></b><button class="icon">'+icon('close')+'</button></div>';
   const grid=document.createElement('div');grid.className='editGrid';
   ['Курс, $','В залог, BTC','Купить, BTC'].forEach((s,i)=>{
@@ -491,30 +523,89 @@ function addDraft(vals){
     label.textContent=s;
     const input=document.createElement('input');
     input.type='text';input.inputMode='decimal';input.autocomplete='off';input.enterKeyHint='done';
-    input.value=fmt(vals[i],8);input.onfocus=()=>input.select();
+    input.placeholder=i?'0':examples.entry;
+    input.value=vals[i]?fmt(vals[i],8):'';input.onfocus=()=>input.select();
     label.append(input);grid.append(label);
   });
-  step.append(grid);
+  const control=document.createElement('div');control.className='limitField';
+  control.innerHTML='<label class="picker"><select aria-label="Планка маржин-колла"><option value="base">Исходная планка</option><option value="price">Своя цена</option><option value="gap">Запас от курса</option></select>'+icon('down')+'</label>'+
+    '<span class="baseCap"></span><label class="value"><input inputmode="decimal" autocomplete="off" enterkeyhint="done"><small></small></label>';
+  const type=control.querySelector('select'),value=control.querySelector('input');
+  const saved={gap:'',price:''};
+  if(rule){type.value=rule.mode;saved[rule.mode]=fmt(rule.value,8)}
+  function showRule(){
+    const base=type.value==='base',gap=type.value==='gap';
+    control.querySelector('.baseCap').hidden=!base;
+    value.parentElement.hidden=base;
+    value.setAttribute('aria-label',gap?'Запас от курса шага, %':'Планка маржин-колла, $');
+    value.placeholder=gap?'20':model?fmt(model.cap,2):examples.entry;
+    value.value=saved[type.value]||'';
+    control.querySelector('small').textContent=gap?'%':'$';
+  }
+  showRule();
+  type.onchange=()=>{showRule();previewDraft()};
+  value.oninput=()=>{saved[type.value]=value.value};
+  value.onfocus=()=>value.select();
+  const preview=document.createElement('div');preview.className='draftRisk';
+  step.append(grid,control,preview);
   step.querySelector('button').onclick=()=>{step.remove();numberDraft();$('add').focus({preventScroll:true})};
-  $('draft').append(step);numberDraft();
+  $('draft').append(step);
 }
+function previewDraft(){
+  const steps=[...$('draft').children],arr=[];
+  let issue=!model?'Проверьте цену и параметры позиции.':!steps.length?'Добавьте хотя бы один шаг.':'';
+  let moved=0;
+  for(const el of steps){
+    if(issue)break;
+    const numbers=[...el.querySelectorAll('.editGrid input')].map((input,i)=>i&&!input.value.trim()?0:parse(input));
+    const [price,move]=numbers,mode=el.querySelector('select').value;
+    const value=parse(el.querySelector('.limitField input'));
+    const rule=mode==='base'?null:{mode,value};
+    moved+=move;
+    if(numbers.some(v=>!Number.isFinite(v)||v<0||v>1e9||roundBtc(v)!==v)||!price)issue='Укажите положительный курс и объёмы от нуля. Допустимо до 8 знаков после запятой.';
+    else if(moved>A.w+1e-10)issue='Общая сумма переводов превышает остаток на кошельке.';
+    else if(rule&&(!Number.isFinite(value)||value<=0||value>=(mode==='gap'?100:price)||roundBtc(value)!==value)){
+      issue=mode==='gap'?'Укажите запас больше 0 и меньше 100 %.':'Укажите планку выше нуля и ниже курса шага.';
+    }
+    if(!issue)arr.push([...numbers,rule]);
+  }
+  const path=arr.length?model.simulate('own','',arr,''):null;
+  setText('initialLimit',model?'Исходная планка '+money(model.cap)+' · проверка падения до '+money(A.s):'');
+  steps.forEach((el,i)=>{
+    const row=path?.rows[i];
+    el.querySelector('.baseCap').textContent=model?'≤ '+money(model.cap):'—';
+    const problem=i===arr.length?issue:path?.fail&&i===path.rows.length?path.errors.at(-1):'';
+    const preview=el.querySelector('.draftRisk');
+    const html=row?detailLine('Маржин-колл',money(row.mc))+planLine(row)+stressLine(row)+
+      (row.before?'<small class="warn">'+row.before+'</small>':'')+repeatNote(row):
+      problem?'<small class="bad">'+problem+'</small>':'';
+    if(preview.innerHTML!==html)preview.innerHTML=html;
+  });
+  return {arr,issue};
+}
+$('draft').oninput=e=>{
+  setText('draftError','');
+  if(e.target.matches('input'))previewDraft();
+};
 function edit(fresh=false){
   const v=selected();$('draft').replaceChildren();setText('draftError','');
   if(fresh||!v.steps.length)addDraft([A.p,0,0]);
-  else v.steps.forEach(([p,a,q],i)=>addDraft([p,a,q??v.rows[i]?.q??0]));
+  else v.steps.forEach(([p,a,q,rule],i)=>addDraft([p,a,q??v.rows[i]?.q??0],rule));
+  numberDraft();
   openModal('editDialog');
 }
 $('editSteps').onclick=()=>edit();
 $('create').onclick=()=>edit(true);
-$('add').onclick=()=>{addDraft([A.p,0,0]);$('draft').lastElementChild.scrollIntoView({block:'nearest'})};
+$('add').onclick=()=>{
+  addDraft([A.p,0,0]);numberDraft();
+  $('draft').lastElementChild.scrollIntoView({block:'nearest'});
+};
 $('save').onclick=()=>{
-  const arr=[...$('draft').children].map(el=>[...el.querySelectorAll('input')].map(parse));
-  let issue='';
-  if(!model)issue='Проверьте цену и параметры позиции.';
-  else if(!arr.length)issue='Добавьте хотя бы один шаг.';
-  else if(arr.some(r=>r.some(v=>!Number.isFinite(v)||v<0||v>1e9)||!r[0]||r.some(v=>roundBtc(v)!==v)))issue='Введите положительный курс и объёмы с точностью до 8 знаков.';
-  else if(arr.reduce((sum,r)=>sum+r[1],0)>A.w+1e-10)issue='Общая сумма переводов превышает остаток на кошельке.';
-  if(issue){setText('draftError',issue);$('draftError').scrollIntoView({block:'nearest'});return}
+  const {arr,issue}=previewDraft();
+  if(issue){
+    setText('draftError',arr.length?'Шаг '+(arr.length+1)+'. '+issue:issue);
+    ($('draft').children[arr.length]||$('draftError')).scrollIntoView({block:'nearest'});return;
+  }
   own=arr;active='own';
   $('editDialog').close();switchTab('steps');update();$('result').scrollIntoView({block:'start'});
 };

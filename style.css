@@ -122,6 +122,7 @@ summary:active{color:var(--deep)}
 .stress{font-size:14px;gap:7px}
 .stress span{color:#e5efee}
 .stress b{margin-left:auto;font-weight:610;text-align:right}
+.planResult{margin-bottom:10px}
 .track{height:7px;border-radius:6px;margin:14px 0;background:linear-gradient(to right,#ec806a 0 var(--liq),#f6c773 var(--liq) var(--mc),#5cc9a5 var(--mc) 100%);position:relative}
 .marker,.spot{position:absolute;top:50%;transform:translate(-50%,-50%)}
 .marker{left:var(--stress);height:15px;width:3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #122e35}
@@ -161,6 +162,8 @@ summary:active{color:var(--deep)}
 .radio svg{width:15px;height:15px;stroke-width:2.6}
 .choice[aria-pressed=true] .radio{background:var(--deep);border-color:transparent;color:var(--paper)}
 .whole{width:100%;min-height:56px;justify-content:center}
+#create{padding-block:14px}
+#create small{display:block;color:var(--mute);margin-top:3px}
 #steps,#pledge{padding:var(--pad)}
 #steps{padding-top:12px}
 .sectionHead h3{display:flex;align-items:center;gap:10px}
@@ -231,6 +234,20 @@ dialog::backdrop{background:#07161980;backdrop-filter:blur(3px)}
 .editGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .editGrid label{font-size:13px}
 .editGrid input{margin-top:4px}
+#initialLimit{margin-top:8px;color:var(--deep)}
+.limitField{display:grid;grid-template-columns:1.28fr 1fr;align-items:center;gap:8px;margin-top:10px}
+.limitField .picker select{width:100%}
+.limitField .value{width:100%;min-width:0}
+.limitField .baseCap{text-align:right;font-size:15px;font-weight:600;padding-right:10px}
+.stepRisk,.draftRisk:not(:empty){border-radius:11px;background:var(--tint);padding:6px 12px;margin-top:9px}
+.stepRisk .detailLine,.draftRisk .detailLine{padding:4px 0;font-size:13px}
+.stepRisk .detailLine b,.draftRisk .detailLine b{margin-left:auto}
+.stepRisk small,.draftRisk small{display:block;font-size:13px;padding-block:2px}
+@media(max-width:359px){
+  .limitField .picker select{font-size:13px;padding-left:8px}
+  .stepRisk,.draftRisk:not(:empty){padding-inline:9px}
+  .stepRisk .detailLine,.draftRisk .detailLine{font-size:12px}
+}
 @media(min-width:861px) and (max-width:1060px){
   :root{--pad:18px;--gap:16px}.wrap{padding-inline:20px}.layout{grid-template-columns:320px minmax(0,1fr)}
   .result{padding:18px 19px 0}.keyMetrics>div:last-child{padding-left:16px}
@@ -447,8 +464,8 @@ dialog::backdrop{background:#07161980;backdrop-filter:blur(3px)}
   .clearPosition:hover,#clearConfirm:hover{color:var(--red);background:var(--tint)}
   #startTerms:hover{background:var(--hover);color:var(--deep)}
 }
-.value input::placeholder{font-size:15px;color:var(--mute);font-weight:420;opacity:.86}
-.value input:focus::placeholder{color:transparent}
+input::placeholder{color:var(--mute);font-weight:400;opacity:1}
+.value input::placeholder{font-size:15px}
 main:has(>.setup:not([hidden])){max-width:620px}
 .setup .layout{display:block}
 .setup .workspace,.setup .mobileLoan,.setup #loanNow,.setup #calc-loanNow,.setupOnly{display:none}

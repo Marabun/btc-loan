@@ -1,8 +1,9 @@
-import {venues} from './config.js';
+import {venues,examples} from './config.js';
 import {$,fmt,parse,setText,openModal} from './ui.js';
 
 export function initMarket(change){
 const A={ex:'binance',p:null};
+$('manual').placeholder=examples.entry;
 let mode='live',status='wait',stamp=null,revision=0,request=null,retryTimer;
 function notify(user=false){
   $('exchange').value=A.ex;

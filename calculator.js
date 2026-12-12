@@ -181,6 +181,7 @@ export function initCalculator() {
 
   function showEx() {
     const ex = EX[S.ex];
+    for (const k of ['mc','liq','weight']) $(k).placeholder = f2(ex[k]);
     $('weightRow').hidden = S.ex !== 'bybit';
     $('n-ex').textContent = 'Выдача до LTV ' + f2(ex.init) + T + '%. ' + (S.ex === 'bybit'
       ? 'Укажите весь залог и долг по всем криптозаймам с обеспечением только в BTC.'

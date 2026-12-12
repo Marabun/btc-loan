@@ -17,6 +17,10 @@ function openModal(id){
   if(!dialog.open)dialog.showModal();
   dialog.querySelector('.modalBody').scrollTop=0;
 }
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(!e.isComposing&&el.matches('input[inputmode]')&&el.value&&!el.value.trim())el.value='';
+});
 document.addEventListener('click',e=>{
     const el=e.target.closest('dialog');
     if(!el)return;
