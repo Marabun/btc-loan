@@ -9,15 +9,15 @@ const urls={calculator:new URL('./',import.meta.url),scenarios:new URL('scenario
 const links={calculator:$('navCalculator'),scenarios:$('navScenarios')};
 let current;
 const calculator=initCalculator();
-const scenarios=initScenarios(()=>market.openQuote(),calculator.position);
+const scenarios=initScenarios(()=>market.openQuote(),calculator.position,calculator.setFlex);
 const controllers={calculator,scenarios};
 const market=initMarket((quote,user)=>{
   calculator.onQuote(quote,user);
   if(current==='scenarios')scenarios.onQuote(quote);
 });
 const base=$('baseFields');
-base.addEventListener('input',()=>{
-  if(current==='scenarios')scenarios.update();
+base.addEventListener('input',event=>{
+  if(current==='scenarios'&&event.target.id!=='calc-entry')scenarios.update();
 });
 base.addEventListener('keydown',e=>{
   if(e.target.id!=='calc-entry'||e.key!=='Enter'||e.isComposing)return;
@@ -67,7 +67,7 @@ function display(key,action){
   if(action==='push')history.pushState(null,'',urls[key]);
   const main=key==='calculator';
   $(main?'calc-loanForm':'loanForm').prepend(base);
-  base.querySelectorAll('input').forEach(el=>el.removeAttribute('aria-invalid'));
+  base.querySelectorAll('input:valid').forEach(el=>el.removeAttribute('aria-invalid'));
   describeSetup();
   calculator.activate(main);
   if(!main)scenarios.activate();

@@ -1,4 +1,3 @@
-'use strict';
 export const venues={
   binance:{
     name:'Binance',init:78,m:85,l:91,weight:100,periods:525600,

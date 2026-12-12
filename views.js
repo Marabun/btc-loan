@@ -1,6 +1,5 @@
 export const markup=`
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
- <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></symbol>
  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5m-16 11 5.2-1.1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4.1 15.8Z"/></symbol>
@@ -72,6 +71,7 @@ export const markup=`
      <label class="value" for="calc-entry"><input id="calc-entry" aria-labelledby="calc-label-entry" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>$</small></label>
     </div>
     <p class="notice" id="calc-n-entry" hidden></p>
+    <p class="hint bad" id="calc-entryError" role="alert" hidden></p>
     </div>
     <details id="calc-exFold">
      <summary><svg aria-hidden="true"><use href="#i-tune"/></svg><span>Пороги Flex<small id="calc-exSum"></small></span><svg aria-hidden="true"><use href="#i-down"/></svg></summary>
@@ -100,6 +100,7 @@ export const markup=`
     <h2 id="calc-stateT" tabindex="-1">Сейчас</h2>
     <button id="calc-reset" hidden><svg aria-hidden="true"><use href="#i-reset"/></svg>Сбросить</button>
    </div>
+   <p class="riskFoot" id="calc-planWarning" role="status" hidden></p>
    <div class="keyMetrics">
     <div>
      <button class="calcLabel" data-note="ltv" aria-expanded="false" aria-controls="calc-noteA"><span>LTV</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
@@ -110,7 +111,7 @@ export const markup=`
      <strong id="calc-gap">—</strong><span id="calc-gapWord"></span>
     </div>
    </div>
-   <div class="calcBar" aria-hidden="true">
+   <div id="calc-bar" class="calcBar" aria-hidden="true">
     <i id="calc-zone2"></i><i id="calc-zone"></i><i id="calc-fill"></i>
     <i id="calc-tick2"></i><i id="calc-tick"></i><i id="calc-ghost" hidden></i>
    </div>
@@ -183,26 +184,26 @@ export const markup=`
 </div>
 <footer>Расчёт без комиссий и будущих процентов. <button data-guide>О расчёте и данных</button></footer>
 <div id="calc-live" role="status" aria-atomic="true"></div>
-<dialog id="calc-loanDialog" aria-label="Позиция и условия займа">
+<dialog closedby="any" id="calc-loanDialog" aria-label="Позиция и условия займа">
  <div class="modalHead"><h2>Параметры расчёта</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
  <div class="modalBody" id="calc-loanSlot"></div>
- <div class="modalFoot"><button class="primary" data-close id="calc-loanDone">Готово</button></div>
+ <div class="modalFoot"><button class="primary" id="calc-loanDone">Готово</button></div>
 </dialog>
-<dialog id="calc-helpDialog" aria-label="Как работает калькулятор">
+<dialog closedby="any" id="calc-helpDialog" aria-label="Как работает калькулятор">
  <div class="modalHead"><h2>Как считать</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
  <div class="modalBody guide">
   <h3>Позиция</h3>
-  <p>Введите BTC в залоге и на кошельке, долг с уже начисленными процентами и количество вложенных вами монет. Для расчёта в долларах укажите среднюю цену входа за 1 BTC.</p>
+  <p>Введите BTC в залоге и на кошельке, долг с уже начисленными процентами и количество вложенных вами монет. Для тысяч используйте пробел. Точка и запятая отделяют дробную часть. Для расчёта в долларах укажите среднюю цену входа за 1 BTC.</p>
   <h3>Риск</h3>
   <p>LTV показывает, какую долю учтённой стоимости залога составляет долг. Жёлтая отметка на шкале означает маржин-колл, красная — ликвидацию. Кружок при докупке показывает прежний LTV. Нажмите на название показателя, чтобы прочесть пояснение.</p>
   <p>Нажмите на курс BTC, чтобы зафиксировать цену для расчёта. Спотовая котировка может отличаться от индексной цены биржи. Проверьте долю учёта и пороги в условиях своего займа.</p>
   <h3>Безубыток</h3>
   <p>Первый курс показывает, когда после погашения долга останется столько BTC, сколько вы вложили. Второй показывает, когда восстановится стоимость ваших вложений в долларах. Расчёт не включает будущие проценты и комиссии.</p>
   <h3>Докупка</h3>
-  <p>Откройте «Докупка и залог». Сдвиньте ползунок или введите количество BTC. Весь новый заём идёт на покупку монет, которые сразу попадают в залог. Переключатель переносит в залог все BTC с кошелька. Сброс отменяет эти два действия.</p>
+  <p>Откройте «Докупка и залог». Сдвиньте ползунок или введите количество BTC. Весь новый заём идёт на покупку монет, которые сразу попадают в залог. Переключатель переносит в залог все BTC с кошелька. Сброс отменяет эти два действия. Для Binance Flex в расчёте действуют лимиты долга 6,5 млн USDT и залога 15 млн USD. При превышении лимита результат показывает только теоретический итог.</p>
   <h3>Данные и допущения</h3>
   <p>Суммы не отправляются на сервер. Расчёт предполагает 1 USDT ≈ 1 USD. Пороги и лимиты проверьте в своём займе.</p>
-  <p>Оба раздела используют одну позицию, биржу и курс. Изменения сохраняются в этом браузере. Пробная покупка и перевод с кошелька остаются в калькуляторе до перезагрузки. В «Сценариях» можно сравнить несколько вариантов с процентами и расходами.</p>
+  <p>Позиция, биржа, курс и пороги Flex общие для обоих разделов. Изменения сохраняются в этом браузере. Пробная покупка и перевод с кошелька остаются в калькуляторе до перезагрузки. В «Сценариях» можно сравнить несколько вариантов с процентами и расходами.</p>
  </div>
 </dialog>
  </section>
@@ -282,20 +283,20 @@ export const markup=`
    </div>
   </div>
  </div>
- <footer>Позиция сохранится. Настройки сценариев сбросятся при обновлении. <button data-guide>О расчёте и данных</button></footer>
+ <footer>Позиция и пороги Flex сохранятся. Остальные настройки сценариев сбросятся при обновлении. <button data-guide>О расчёте и данных</button></footer>
  </section>
 </main>
-<dialog id="clearDialog" aria-labelledby="clearHeading" aria-describedby="clearCopy">
+<dialog closedby="any" id="clearDialog" aria-labelledby="clearHeading" aria-describedby="clearCopy">
  <div class="modalHead"><h2 id="clearHeading">Очистить общую позицию?</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
  <div class="modalBody"><p class="sub" id="clearCopy"></p></div>
  <div class="modalFoot"><button class="outline" data-close autofocus>Отмена</button><button class="primary" id="clearConfirm">Очистить</button></div>
 </dialog>
-<dialog id="loanDialog" aria-label="Позиция и цель">
+<dialog closedby="any" id="loanDialog" aria-label="Позиция и цель">
  <div class="modalHead"><h2>Позиция и цель</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody" id="loanSlot"></div>
  <div class="modalFoot"><button class="primary" id="loanDone">Готово</button></div>
 </dialog>
-<dialog id="termsDialog" aria-labelledby="termsHeading">
+<dialog closedby="any" id="termsDialog" aria-labelledby="termsHeading">
  <div class="modalHead"><h2 id="termsHeading">Условия займа</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
  <div class="modalBody">
   <label class="picker productPicker"><select id="loanType" aria-label="Тип займа"><option value="flex">Flex · бессрочный</option><option value="fixed">Фиксированная ставка</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
@@ -313,17 +314,17 @@ export const markup=`
  </div>
  <div class="modalFoot"><p class="notice warn" role="alert" id="termsError" hidden></p><button class="primary" id="termsDone">Готово</button></div>
 </dialog>
-<dialog id="quoteDialog" aria-label="Выбор цены">
+<dialog closedby="any" id="quoteDialog" aria-label="Выбор цены">
  <div class="modalHead"><h2>Цена BTC</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody">
   <p class="sub" id="quoteHint"></p>
   <p class="hint" id="quoteTime">Котировка получена в <time id="stamp"></time> по местному времени</p>
-  <label class="vertical">Курс для расчёта, $<input id="manual" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
-  <p class="bad" role="alert" id="manualError"></p>
+  <form id="quoteForm" novalidate><label class="vertical">Курс для расчёта, $<input id="manual" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
+  <p class="bad" role="alert" id="manualError"></p></form>
  </div>
- <div class="modalFoot"><button class="outline" id="goLive">Живой курс</button><button class="primary" id="applyPrice">Зафиксировать</button></div>
+ <div class="modalFoot"><button class="outline" id="goLive">Живой курс</button><button class="primary" id="applyPrice" form="quoteForm" type="submit">Зафиксировать</button></div>
 </dialog>
-<dialog id="compareDialog" aria-label="Сравнение двух сценариев">
+<dialog closedby="any" id="compareDialog" aria-label="Сравнение двух сценариев">
  <div class="modalHead"><h2>Сравнить сценарии</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody">
   <div class="dual compareSelect">
@@ -333,7 +334,7 @@ export const markup=`
   <div id="comparison"></div>
  </div>
 </dialog>
-<dialog id="editDialog" aria-label="Редактор шагов">
+<dialog closedby="any" id="editDialog" aria-label="Редактор шагов">
  <div class="modalHead"><h2>Свой сценарий</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody">
   <p class="sub">Укажите перевод с кошелька и покупку на заём. Для каждого шага выберите максимально допустимую цену маржин-колла.</p>
@@ -343,7 +344,7 @@ export const markup=`
  </div>
  <div class="modalFoot"><button class="outline" data-close>Отмена</button><button class="primary" id="save">Рассчитать</button></div>
 </dialog>
-<dialog id="helpDialog" aria-label="Как считаются сценарии">
+<dialog closedby="any" id="helpDialog" aria-label="Как считаются сценарии">
  <div class="modalHead"><h2>Как считать</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody guide">
   <h3>Позиция и цель</h3>
@@ -351,7 +352,7 @@ export const markup=`
   <h3>Цены</h3>
   <p>Источник — спот BTC/USDT выбранной биржи. Курс обновляется каждые 5 секунд. Нажмите на цену, чтобы зафиксировать её или вернуться к котировкам. Смена биржи включает живой курс и меняет условия займа. Индексную цену и условия проверьте на бирже.</p>
   <p>Нажмите на подчёркнутую сумму в карточке сценария, чтобы изменить цену выхода, цель в BTC или цену падения. Введённые суммы не отправляются на сервер.</p>
-  <p>Позиция, биржа и курс общие для обоих разделов. Изменения сохраняются в этом браузере. В «Цель и цены» можно задать другую цель возврата. Она не меняет вложенные BTC. После обновления страницы цель снова равна вложенным BTC, настройки сценариев и пробные шаги сбрасываются.</p>
+  <p>Позиция, биржа, курс и пороги Flex общие для обоих разделов. Для тысяч используйте пробел, для дробной части — точку или запятую. Изменения сохраняются в этом браузере. В «Цель и цены» можно задать другую цель возврата. Она не меняет вложенные BTC. После обновления страницы цель снова равна вложенным BTC. Пробные шаги и настройки сценариев, кроме порогов Flex, сбрасываются.</p>
   <p>Цена выхода нужна для расчёта остатка монет. Цена падения проверяет риск. Начальные уровни для проверки заданы на 30 % ниже и 50 % выше исходной цены. Их можно изменить. Запас в 5 % означает, что маржин-колл должен быть на 5 % ниже цены падения.</p>
   <h3>Сценарии</h3>
   <p>Выберите вариант или листайте стрелками. Белая черта на шкале отмечает цену падения, кружок — курс последнего шага или исходный курс. В разделе «Позиция» показан риск сейчас.</p>
@@ -359,13 +360,13 @@ export const markup=`
   <h3>Планка маржин-колла</h3>
   <p>Откройте «Свой сценарий» или выберите «Шаги» и «Изменить». Планка — верхняя граница цены маржин-колла, которую вы задаёте для проверки. Исходная планка учитывает цену падения и запас ниже неё. На любом шаге можно указать другую цену или процент снижения от курса шага. При запасе 20 % планка равна 80 % курса. Дополнительный запас к ней не применяется.</p>
   <p>Перенос планки сам по себе не меняет долг, залог и безубыток. Если нужен дополнительный залог, укажите перевод с кошелька. Сумма «Ещё» рассчитана после всех введённых операций до этого шага. Не складывайте её с нехваткой на предыдущих шагах. Переводы не увеличивают число ваших BTC.</p>
-  <p>На каждом шаге отдельно проверяется возврат к цене падения. Даже при соблюдении новой планки такой откат может привести к ликвидации. Карточка результата показывает последний шаг. В готовых вариантах с запасом 15 % и 20 % на росте рассчитывается предельная докупка. При редактировании цены и объёмы фиксируются.</p>
+  <p>На каждом шаге отдельно проверяется возврат к цене падения. Даже при соблюдении новой планки такой откат может привести к ликвидации. Карточка результата показывает последний шаг. В готовых вариантах с запасом 15 % и 20 % на росте рассчитывается предельная докупка. При редактировании цены и объёмы фиксируются. У вариантов с отскоком сохранится проверка падения перед шагом. Снимите отметку, если хотите смоделировать прямой переход к цене шага.</p>
   <h3>Возврат и долг</h3>
   <p>Остаток в BTC равен всем монетам за вычетом долга, делённого на цену выхода после расходов. Цена возврата равна долгу, делённому на разницу между общим числом монет и целью с поправкой на расходы при продаже. При положительном долге и количестве BTC не больше цели такой цены нет.</p>
   <p>Для покупки q BTC по цене P нужно q × P / (1 − f) USDT, где f — доля расходов на сделку. По умолчанию расходы нулевые. 1 USDT ≈ 1 USD.</p>
   <h3>Flex · бессрочный заём</h3>
   <p>Ставка плавающая. Binance добавляет проценты к долгу каждую минуту, Bybit — каждый час. Здесь 9 % годовых — редактируемое допущение для прогноза. Актуальную ставку смотрите на бирже.</p>
-  <p>В режиме «Сейчас» будущие проценты равны нулю. Выберите период в карточке сценария или задайте число дней в условиях займа. Модель применяет среднюю годовую ставку ко всему долгу, включая докупки, с начала периода. Если вы докупаете позже, проценты по ним могут быть меньше.</p>
+  <p>В режиме «Сейчас» будущие проценты равны нулю. Выберите период в карточке сценария или задайте число дней в условиях займа. Перед первым действием по текущему курсу проверяется долг на сегодня. Для следующих шагов и прогноза модель применяет среднюю годовую ставку ко всему долгу, включая докупки, с начала периода. Если вы докупаете позже, проценты по ним могут быть меньше.</p>
   <h3>Фиксированная ставка</h3>
   <p>Укажите долг к погашению. Проценты по нему уже удержаны при выдаче. Для каждой докупки модель делит нужную сумму на (1 − годовая ставка в долях × дни / 365). Разница удерживается сразу. При досрочном возврате удержание сохраняется.</p>
   <p>Предполагается одинаковый срок для всех новых займов, погашение вовремя и доступность заявок. Смешанные ставки, продление и штрафы не учитываются. Для оценки риска все суммы и BTC складываются. Если на бирже займы изолированы, проверьте каждый залог отдельно.</p>

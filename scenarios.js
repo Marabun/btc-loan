@@ -1,8 +1,8 @@
 import {venues,venueDefaults,defaultCosts,profileKeys,examples} from './config.js';
 import {engine,roundBtc,flexFactor} from './engine.js';
-import {$,icon,fmt,money,coin,exact,pc,gapText,parse,setText,setHTML,openModal} from './ui.js';
+import {$,icon,fmt,money,coin,exact,pc,gapText,parse,setText,setHTML,openModal,moveLoanForm} from './ui.js';
 
-export function initScenarios(openQuote,position){
+export function initScenarios(openQuote,position,setFlex){
 const fields={
   c:['В залоге','BTC'],w:['На кошельке','BTC'],d:['Долг','USDT'],n:['Цель возврата','BTC'],
   s:['При падении до','$'],exit:['При выходе по','$'],
@@ -11,13 +11,14 @@ const fields={
 };
 let A={...defaultCosts,ex:'binance',p:null,...venueDefaults('binance')};
 const baseInputs={c:'calc-btc',w:'calc-free',d:'calc-debt'};
-let profiles={},setup=true,submitted=false,customPrices=false,customGoal=false,active='base',own=null,model=null;
+let setup=true,submitted=false,customPrices=false,customGoal=false,active='base',own=null,model=null;
 let status='wait',priceMode=null,refreshLevels=true;
 const mobile=matchMedia('(max-width: 860px)');
 const isTerm=k=>profileKeys.includes(k);
 const inputs=k=>$(baseInputs[k]||'field-'+k);
 const fixed=()=>A.product==='fixed';
-const profile=()=>A.ex+'-'+A.product;
+let fixedProfiles={},flexDraft=null,beforeTerms=null;
+const termsDialog=$('termsDialog');
 const moneyUS=x=>fmt(x,2)+' USDT';
 const interestTitle=()=>fixed()?'Удержат по новым займам':'Будущие проценты';
 const rateLabel=()=>fmt(A.rate,4)+' % годовых';
@@ -27,6 +28,7 @@ function formatField(k,value){return fmt(value,['c','w','n'].includes(k)?8:4)}
 function syncFields(keys){
   for(const k of keys){
     inputs(k).value=Number.isFinite(A[k])?formatField(k,A[k]):'';
+    inputs(k).setCustomValidity('');
     inputs(k).removeAttribute('aria-invalid');
   }
 }
@@ -52,8 +54,12 @@ function makeFields(){
     el.addEventListener('input',()=>{
       if(k==='n')customGoal=true;
       if(k==='s'||k==='exit')customPrices=true;
-      A[k]=parse(el);
-      if(isTerm(k))profiles[profile()]=Object.fromEntries(profileKeys.map(t=>[t,A[t]]));
+      A[k]=parse(el,k==='n'?8:4);
+      if(isTerm(k)){
+        const values=Object.fromEntries(profileKeys.map(t=>[t,A[t]]));
+        if(fixed())fixedProfiles[A.ex]=values;
+        else flexDraft=values;
+      }
       if(k==='rate')loanRates[A.product]=A.rate;
       if(k==='days')forecast=A.days;
       update();
@@ -69,7 +75,7 @@ function priceLevels(){
   syncFields(['s','exit']);
 }
 function resetSteps(){
-  active='base';own=null;customPrices=false;
+  active='base';own=null;model=null;customPrices=false;
   $('settings').open=$('testPrices').open=false;
   $('slider').value=50;switchTab('list',false);
   $('draft').replaceChildren();
@@ -87,7 +93,7 @@ function readBase(){
 }
 $('useOwn').onclick=()=>{
   customGoal=false;
-  readBase();update();
+  update();
   inputs('n').focus();
 };
 function clear(){
@@ -100,7 +106,7 @@ function clear(){
 }
 function activate(){
   const pos=position();
-  if(!fixed()&&!profiles[pos.ex+'-flex']&&pos.ex===A.ex)applyVenue(pos.ex);
+  if(!fixed()&&pos.ex===A.ex)applyVenue(pos.ex);
   readBase();
   setup=!(A.c>0&&A.d>0&&A.n>0);
   submitted=!setup;
@@ -110,7 +116,7 @@ function start(){
   submitted=true;update();
   if(!A.p)return openQuote();
   if(!model)return $('resolve').click();
-  setup=false;moveForm();update();
+  setup=false;moveForm();renderVisible();
   window.scrollTo(0,0);
   $('selected').tabIndex=-1;
   $('selected').focus({preventScroll:true});
@@ -119,36 +125,37 @@ $('start').onclick=start;
 function validation(){
   let msg='',termsMsg='';
   const maxima={c:10000,w:10000,n:10000,fee:10,rate:100,days:3650,pad:60,init:100,m:100,l:100,weight:100};
+  const badBase=$('baseFields').querySelector('input:invalid:not(#calc-entry)');
+  if(badBase)msg=badBase.validationMessage;
   for(const [k,[name]] of Object.entries(fields)){
+    const field=k==='n'&&!customGoal?$('calc-own'):inputs(k);
     const v=A[k],isBtc=['c','w','n'].includes(k);
     const low=['w','rate','days','fee','pad'].includes(k)?0:(isBtc?1e-8:0.0001);
-    let issue='';
-    if(v==null&&['c','d','n'].includes(k))issue={c:'Укажите залог в BTC.',d:'Укажите долг в USDT.',n:'Укажите вложенные BTC или задайте цель возврата.'}[k];
-    else if(k==='d'&&v===0)issue='Для сценариев нужен долг больше нуля.';
-    else if(!Number.isFinite(v)||v<low||v>(maxima[k]??1e9))issue=name+' — '+(Number.isFinite(maxima[k])?'от '+fmt(low,8)+' до '+fmt(maxima[k]):'нужно положительное число')+'.';
-    else if(k==='days'&&!Number.isInteger(v))issue='Укажите целое число дней для прогноза.';
-    else if(isBtc&&roundBtc(v)!==v)issue='В BTC допустимо до 8 знаков после запятой.';
-    else if(!isBtc&&Math.round(v*1e4)/1e4!==v)issue=name+' — до 4 знаков после запятой.';
-    const field=k==='n'&&!customGoal?$('calc-own'):inputs(k);
-    const terms=$('termsDialog').contains(field);
-    field.setAttribute('aria-invalid',String(!!issue&&(terms||submitted)));
-    if(k==='n')$(customGoal?'calc-own':'field-n').removeAttribute('aria-invalid');
+    let issue=field.validationMessage;
+    if(!issue){
+      if(v==null&&['c','d','n'].includes(k))issue={c:'Укажите залог в BTC.',d:'Укажите долг в USDT.',n:'Укажите вложенные BTC или задайте цель возврата.'}[k];
+      else if(k==='d'&&v===0)issue='Для сценариев нужен долг больше нуля.';
+      else if(!Number.isFinite(v)||v<low||v>(maxima[k]??1e9))issue=name+' — '+(Number.isFinite(maxima[k])?'от '+fmt(low,8)+' до '+fmt(maxima[k]):'нужно положительное число')+'.';
+      else if(k==='days'&&!Number.isInteger(v))issue='Укажите целое число дней для прогноза.';
+      else if(isBtc&&roundBtc(v)!==v)issue='В BTC допустимо до 8 знаков после запятой.';
+      else if(!isBtc&&Math.round(v*1e4)/1e4!==v)issue=name+' — до 4 знаков после запятой.';
+    }
+    const terms=termsDialog.contains(field);
+    field.setAttribute('aria-invalid',String(!!issue&&(terms||submitted||!field.validity.valid)));
+    if(k==='n'&&$(customGoal?'calc-own':'field-n').validity.valid)$(customGoal?'calc-own':'field-n').removeAttribute('aria-invalid');
     if(terms){if(!termsMsg)termsMsg=issue}
     else if(!msg)msg=issue;
   }
   if(!termsMsg&&!(A.init<A.m&&A.m<A.l)){termsMsg='Порог выдачи должен быть ниже маржин-колла, а маржин-колл ниже ликвидации.';inputs('m').setAttribute('aria-invalid','true')}
   if(!msg&&A.p&&A.s>=A.p){msg='Цена падения должна быть ниже курса '+money(A.p)+'.';inputs('s').setAttribute('aria-invalid','true')}
-  return {msg,termsMsg};
+  return {msg,termsMsg,badBase};
 }
 function applyVenue(key){
   A.ex=key;
   const defaults=venueDefaults(key,A.product);
   for(const k of profileKeys)inputs(k).placeholder=formatField(k,defaults[k]);
-  const pos=position();
-  if(!fixed()&&pos.ex===key&&pos.mc>defaults.init&&pos.liq>pos.mc&&pos.weight>0){
-    Object.assign(defaults,{m:pos.mc,l:pos.liq,weight:pos.weight});
-  }
-  Object.assign(A,profiles[profile()]||defaults);
+  const profile=fixed()?fixedProfiles[key]:(flexDraft||position().flex);
+  Object.assign(A,profile||defaults);
   const terms=venues[key].fixed.terms;
   if(!terms.includes(term))term=30;
   A.days=fixed()?term:forecast;
@@ -163,7 +170,7 @@ function applyVenue(key){
   const unit=key==='bybit'?'каждый час':'каждую минуту';
   setText('typeHint',fixed()?'Ставку задайте по заявке. Проценты за весь срок удерживаются при выдаче. Введите долг к погашению.':
     'Ставка меняется '+unit+'. Для прогноза задайте среднюю ставку. Ноль дней означает расчёт на сегодня.');
-  $('termsHint').textContent=key==='bybit'?'Укажите весь залог в BTC и общий долг по криптозаймам. При стандартных условиях Bybit с 93 % LTV возможна отсрочка до 24 часов.':fixed()?'Минимум для новой заявки Binance — 50 000 USDT. Срок и доступность уточните по предложению биржи.':'Пороги Binance Flexible Loan. Проверьте ставку и лимиты своего займа.';
+  $('termsHint').textContent=(fixed()?'':'Пороги Flex общие для обоих разделов. ')+(key==='bybit'?'Укажите весь залог в BTC и общий долг по криптозаймам. При стандартных условиях Bybit с 93 % LTV возможна отсрочка до 24 часов.':fixed()?'Минимум для новой заявки Binance — 50 000 USDT. Срок и доступность уточните по предложению биржи.':'Пороги Binance Flexible Loan. Проверьте ставку и лимиты своего займа.');
 }
 function periodText(d){
   if(fixed())return 'На '+d+' дн.';
@@ -175,7 +182,9 @@ function setPeriod(d){
   A.days=d;syncFields(['days']);update();
 }
 function openTerms(custom=false){
-  openModal('termsDialog');
+  beforeTerms={product:A.product,fee:A.fee,pad:A.pad,forecast,term,rates:{...loanRates},fixed:{...fixedProfiles}};
+  openModal(termsDialog);
+  if(model)renderEstimate();else update();
   const target=custom?inputs('days'):$('loanType');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'nearest'});
@@ -183,8 +192,8 @@ function openTerms(custom=false){
 function focusField(el){
   if(!el)return;
   if($('termsDialog').contains(el)){
-    if(!$('termsDialog').open)openModal('termsDialog');
-  }else if(!setup&&mobile.matches&&!$('loanDialog').open)openModal('loanDialog');
+    if(!termsDialog.open)openTerms();
+  }else if(!setup&&mobile.matches&&!$('loanDialog').open)openModal($('loanDialog'));
   const details=el.closest('details');
   if(details)details.open=true;
   el.focus({preventScroll:true});
@@ -217,7 +226,6 @@ function renderEstimate(){
   const cost=d=>moneyUS(A.d*(flexFactor(A.rate,d,venues[A.ex].periods)-1));
   const upfront=A.d*model.prepaid;
   const below=fixed()&&A.d<model.market.loanMin;
-  $('estimate').classList.toggle('below',below);
   setHTML('estimate',fixed()?'<small>При выдаче '+moneyUS(A.d)+'</small>'+
     detailLine('Удержат сразу',moneyUS(upfront))+detailLine('На руки',moneyUS(A.d-upfront))+
     (below?'<p class="hint warn">Сумма ниже минимума новой заявки Binance в 50 000 USDT.</p>':''):
@@ -235,18 +243,32 @@ $('loanType').onchange=e=>{
   A.product=e.target.value;
   applyVenue(A.ex);update();
 };
-$('defaults').onclick=()=>{profiles[profile()]=venueDefaults(A.ex,A.product);applyVenue(A.ex);update();$('settings').querySelector('summary').focus()};
+$('defaults').onclick=()=>{
+  if(fixed())delete fixedProfiles[A.ex];
+  else flexDraft=venueDefaults(A.ex,'flex');
+  applyVenue(A.ex);update();
+  $('settings').querySelector('summary').focus();
+};
+function cancelTerms(){
+  if(!beforeTerms)return;
+  const {product,fee,pad,rates,fixed:profiles,forecast:days,term:duration}=beforeTerms;
+  Object.assign(A,{product,fee,pad});
+  Object.assign(loanRates,rates);
+  fixedProfiles=profiles;forecast=days;term=duration;
+  beforeTerms=flexDraft=null;
+  applyVenue(A.ex);syncFields(['fee','pad']);
+  update();
+}
+termsDialog.addEventListener('close',cancelTerms);
 function moveForm(){
   $('scenarioPane').classList.toggle('setup',setup);
   const compact=mobile.matches&&!setup;
-  if(!compact&&$('loanDialog').open)$('loanDialog').close();
-  const target=$(compact?'loanSlot':'dock');
-  if($('loanForm').parentNode!==target)target.append($('loanForm'));
+  moveLoanForm($('loanForm'),$('dock'),$('loanSlot'),$('loanDialog'),$('openLoan'),compact);
   if(compact)$('loanDone').before($('inputError'));
   else $('loanNow').before($('inputError'));
 }
 mobile.addEventListener('change',moveForm);
-$('openLoan').onclick=()=>openModal('loanDialog');
+$('openLoan').onclick=()=>openModal($('loanDialog'));
 $('metrics').onclick=e=>{
   const target=e.target.closest('button[data-edit]');
   if(target)focusField(inputs(target.dataset.edit));
@@ -254,15 +276,19 @@ $('metrics').onclick=e=>{
 for(const id of ['loan','terms'])$(id+'Done').onclick=()=>{
   const dialog=$(id+'Dialog');
   const bad=dialog.querySelector('[aria-invalid=true]');
-  if(!bad)return dialog.close();
-  focusField(bad);
+  if(bad)return focusField(bad);
+  if(dialog===termsDialog){
+    if(!fixed()&&flexDraft)setFlex(flexDraft);
+    beforeTerms=flexDraft=null;
+  }
+  dialog.close();
 };
 function update(){
   readBase();
   const noQuote=!A.p;
-  const {msg,termsMsg}=validation();
+  const {msg,termsMsg,badBase}=validation();
   const issue=msg||termsMsg;
-  setText('inputError',issue);$('inputError').hidden=!issue||!submitted||noQuote;
+  setText('inputError',issue);$('inputError').hidden=!issue||(!submitted&&!badBase)||noQuote;
   setText('termsError',termsMsg);$('termsError').hidden=!termsMsg;
   renderTerms();
   $('blank').hidden=!(issue||noQuote);
@@ -278,14 +304,26 @@ function update(){
     if($('compareDialog').open)$('compareDialog').close();
     return;
   }
+  if(setup&&!submitted&&!termsDialog.open){model=null;return}
   model=engine(A);
   if(own)model.paths.push(model.simulate('own','Свой сценарий',own,'Учитываются только введённые покупки и переводы. Недостающий залог не добавляется автоматически.'));
   if($('editDialog').open)previewDraft();
   if(!model.paths.some(t=>t.id===active))active='base';
-  renderEstimate();
-  if(setup)return;
-  renderNow();renderResult();renderChoices();renderSteps();renderPledge();
+  if(termsDialog.open)renderEstimate();
+  if(!setup)renderVisible();
+}
+function renderVisible(){
+  renderNow();renderResult();renderTab();
   if($('compareDialog').open)renderCompare();
+}
+function renderTab(){
+  if(!model||setup)return;
+  if(!$('list').hidden)renderChoices();
+  if(!$('steps').hidden)renderSteps();
+  if(!$('pledge').hidden){
+    renderPledge();
+    if(variants.open)renderAmounts();
+  }
 }
 $('resolve').onclick=()=>{
   if(!A.p)return openQuote();
@@ -368,7 +406,13 @@ function renderResult(){
 }
 function choose(id,focus=false){
   if(!model)return;
-  active=id;renderResult();renderChoices();renderSteps();
+  if(id!==active){
+    const choices=$('choices');
+    choices.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    choices.querySelector('[data-key="'+id+'"]')?.setAttribute('aria-pressed','true');
+    active=id;renderResult();
+    if(!$('steps').hidden)renderSteps();
+  }
   if(focus){
     if($('result').getBoundingClientRect().top<0)$('result').scrollIntoView({block:'start'});
     $('selected').setAttribute('tabindex','-1');$('selected').focus({preventScroll:true});
@@ -383,16 +427,20 @@ $('prev').onclick=()=>cycle(-1);
 $('next').onclick=()=>cycle(1);
 function pathGlyph(v){
   const prices=[A.p];
-  v.rows.forEach((s,i)=>{
-    if(i===1&&['bounce','fast','wait'].includes(v.id))prices.push(A.s);
-    prices.push(s.P);
-  });
+  for(const [price,,,,afterDip] of v.steps){
+    if(afterDip)prices.push(A.s);
+    prices.push(price);
+  }
   if(prices.length<2)prices.push(A.p);
   const x=i=>3+i*42/(prices.length-1);
   const y=p=>Math.max(4,Math.min(28,16-36*(p/A.p-1)));
   const points=prices.map((p,i)=>x(i).toFixed(2)+','+y(p).toFixed(2)).join(' ');
   return '<svg class="pathGlyph" viewBox="0 0 48 32" aria-hidden="true"><polyline points="'+points+'"/>'+prices.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(p)+'" r="2"/>').join('')+'</svg>';
 }
+const smallScreen=matchMedia('(max-width:620px)');
+smallScreen.addEventListener('change',()=>{
+  if(!smallScreen.matches&&model&&!$('list').hidden&&!$('scenarioPane').hidden)renderChoices();
+});
 function renderChoices(){
   setText('riskAt','Риск при '+money(A.s));
   const host=$('choices'),ids=model.paths.map(t=>t.id).join('-');
@@ -408,13 +456,15 @@ function renderChoices(){
     el.querySelector('.rowValue b').textContent=v.fail?'—':money(v.be);
     const statusEl=el.querySelector('.rowValue small');
     statusEl.textContent=riskWord(v);statusEl.className=riskClass(v);
-    el.querySelector('.glyph').innerHTML=pathGlyph(v);
+    if(!smallScreen.matches)setHTML(el.querySelector('.glyph'),pathGlyph(v));
   });
 }
 $('choices').onclick=e=>{const el=e.target.closest('button[data-key]');if(el)choose(el.dataset.key,true)};
 function renderSteps(){
   const v=selected();
-  setText('stepName',v.name);setText('stepNote',v.desc);
+  setText('stepName',v.name);
+  const dip=v.steps.some(step=>step[4])?' Перед отскоком проверяется падение до '+money(A.s)+'.':'';
+  setText('stepNote',v.desc+dip);
   const errors=v.errors.slice();
   if(!v.fail){
     if(v.status==='liq')errors.push('При падении до '+money(A.s)+' возможна ликвидация до достижения цели.');
@@ -424,6 +474,7 @@ function renderSteps(){
   const summary=v.fail?'':'<div class="facts">'+val('Всего докупить',exact(v.buy))+val('Из кошелька',exact(v.trans))+val('В залоге',exact(v.C))+val('Свободно',exact(v.free))+val('К погашению',fmt(v.D,2)+' USDT')+val('При '+money(A.s),netAt(v,A.s))+'</div>'+
     (v.grace?detailLine('Отсрочка Bybit',money(v.grace)):'');
   const cards=v.rows.map((v,i)=>'<div class="step"><div class="sectionHead"><h3><span class="number">'+(i+1)+'</span>'+money(v.P)+'</h3><b class="buy">'+(v.q?'+'+exact(v.q):'Без покупки')+'</b></div>'+
+    (v.afterDip?detailLine('Перед шагом падение до',money(A.s)):'')+
     detailLine('Перевести в залог',exact(v.move))+detailLine('Новый заём',moneyUS(v.borrowed))+
     (fixed()&&v.q?detailLine('Удержат сразу',moneyUS(v.borrowed*model.prepaid))+detailLine('На руки',moneyUS(v.borrowed*(1-model.prepaid))):'')+
     detailLine('К погашению',fmt(v.D,2)+' USDT')+detailLine('Цена возврата',money(v.be))+
@@ -435,23 +486,31 @@ function renderSteps(){
 function renderPledge(){
   if(!model)return;
   const fraction=+$('slider').value,p=A.p;
-  const moved=roundBtc(A.w*fraction/100),limit=model.room(p,moved,0,0);
-  const v=model.state(moved,limit.max,model.principal(limit.max,p),p);
-  const blocked=p<=model.now.liq||(A.c+moved)*p>model.market.pledgeMax;
-  const ready=!blocked&&moved>=model.need-1e-10;
+  const moved=roundBtc(A.w*fraction/100);
+  const {rm:limit,stats:v,blocked,ok:ready}=model.pledge(moved);
   $('slider').style.setProperty('--pos',fraction+'%');
   $('slider').disabled=!A.w;
   setText('pledgeNote','От исходной позиции по '+money(p)+'. Исходная планка маржин-колла '+money(model.cap)+'.');
   setText('quantity',exact(moved));setText('free','Останется '+coin(A.w-moved));
   $('slider').setAttribute('aria-valuetext',fraction+' %, '+exact(moved));
   $('ticks').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.pct===fraction)));
-  const status=blocked?note(p<=model.now.liq?'Исходная позиция уже в зоне ликвидации. Проверьте заём на бирже.':'Превышен принятый лимит обеспечения.'):ready&&limit.belowMin?note('Только расчёт. При заданном запасе нет возможности оформить минимальный заём Binance на 50 000 USDT.'):ready?note('Расчётный предел с запасом — '+exact(v.buy)+(v.buy>limit.one?' в несколько займов.':' за один заём.'),'safe'):
-    note('Для заданного запаса не хватает '+exact(roundBtc(model.need-moved))+' залога.');
+  let status;
+  if(blocked)status=note(p<=model.now.liq?'Исходная позиция уже в зоне ликвидации. Проверьте заём на бирже.':'Превышен принятый лимит обеспечения.');
+  else if(!ready)status=note('Для заданного запаса не хватает '+exact(roundBtc(model.need-moved))+' залога.');
+  else if(!v.buy)status=note('Залога хватает для планки. Докупка с заданным запасом недоступна.');
+  else if(limit.belowMin)status=note('Только расчёт. При заданном запасе нет возможности оформить минимальный заём Binance на 50 000 USDT.');
+  else status=note('Расчётный предел с запасом — '+exact(v.buy)+(v.buy>limit.one?' в несколько займов.':' за один заём.'),'safe');
   setHTML('limits',status+detailLine('Разово без учёта запаса',blocked?'—':exact(Math.floor(limit.one*10000)/10000))+
     detailLine('Максимум с запасом',ready?exact(v.buy):'—')+detailLine('К погашению',ready?fmt(v.D,2)+' USDT':'—')+
     detailLine('Цена возврата',ready?money(v.be):'—')+detailLine('Остаток при '+money(A.s),ready?netAt(v,A.s):'—')+
     '<p class="hint">Лимиты округлены вниз до 0,0001 BTC. Изменение цены и ставок влияет на объём.</p>');
-  setHTML('amounts',model.sizes.map(({a,rm,stats:t,ok})=>p<=model.now.liq||(A.c+a)*p>model.market.pledgeMax?detailLine('В залог '+exact(a),'Недоступно'):'<div class="amountRow">'+detailLine('В залог '+exact(a),ok?money(t.be):'Мало залога')+
+}
+const variants=$('amounts').closest('details');
+variants.addEventListener('toggle',()=>{
+  if(variants.open&&model)renderAmounts();
+});
+function renderAmounts(){
+  setHTML('amounts',model.sizes().map(({a,rm,stats:t,ok,blocked})=>blocked?detailLine('В залог '+exact(a),'Недоступно'):'<div class="amountRow">'+detailLine('В залог '+exact(a),ok?money(t.be):'Мало залога')+
     (ok&&rm.belowMin?'<small>Ниже минимума Binance</small>':'')+
     '<small>Свободно '+coin(t.free)+' · Разово '+exact(Math.floor(rm.one*1e4)/1e4)+'</small>'+
     (ok?'<small>Купить до '+exact(t.buy)+' · Долг '+fmt(t.D)+' USDT</small><small>При '+money(A.s)+' останется '+netAt(t,A.s)+'</small>':'')+'</div>').join(''));
@@ -465,6 +524,7 @@ function switchTab(id,scroll){
     const tab=$('tab-'+name);
     tab.tabIndex=name===id?0:-1;tab.setAttribute('aria-selected',String(name===id));
   }
+  renderTab();
   if(scroll){
     $('explore').scrollIntoView({block:'start'});
     $('tab-'+id).focus({preventScroll:true});
@@ -500,7 +560,7 @@ $('compare').onclick=()=>{
   const options=model.paths.map(v=>'<option value="'+v.id+'">'+v.name+'</option>').join('');
   $('pickA').innerHTML=options;$('pickB').innerHTML=options;
   $('pickA').value=active;$('pickB').value=active==='base'?'bounce':'base';
-  renderCompare();openModal('compareDialog');
+  renderCompare();openModal($('compareDialog'));
 };
 for(const id of ['pickA','pickB'])$(id).onchange=renderCompare;
 function numberDraft(){
@@ -509,11 +569,16 @@ function numberDraft(){
     const label='Шаг '+(i+1);
     el.querySelector('b').textContent=label;
     el.setAttribute('aria-label',label);
+    const dip=el.querySelector('.dip');
+    if(dip){
+      dip.hidden=i===0;
+      if(!i)dip.querySelector('input').checked=false;
+    }
     el.querySelector('button').setAttribute('aria-label','Удалить шаг '+(i+1));
   });
   previewDraft();
 }
-function addDraft(vals,rule){
+function addDraft(vals,rule,afterDip){
   const step=document.createElement('div');step.className='draftStep';
   step.setAttribute('role','group');
   step.innerHTML='<div class="flex"><b></b><button class="icon">'+icon('close')+'</button></div>';
@@ -547,6 +612,12 @@ function addDraft(vals,rule){
   value.oninput=()=>{saved[type.value]=value.value};
   value.onfocus=()=>value.select();
   const preview=document.createElement('div');preview.className='draftRisk';
+  if(afterDip){
+    const dip=document.createElement('label');
+    dip.className='dip';
+    dip.innerHTML='<input type="checkbox" checked><span></span>';
+    step.append(dip);
+  }
   step.append(grid,control,preview);
   step.querySelector('button').onclick=()=>{step.remove();numberDraft();$('add').focus({preventScroll:true})};
   $('draft').append(step);
@@ -567,19 +638,22 @@ function previewDraft(){
     else if(rule&&(!Number.isFinite(value)||value<=0||value>=(mode==='gap'?100:price)||roundBtc(value)!==value)){
       issue=mode==='gap'?'Укажите запас больше 0 и меньше 100 %.':'Укажите планку выше нуля и ниже курса шага.';
     }
-    if(!issue)arr.push([...numbers,rule]);
+    const afterDip=el.querySelector('.dip input')?.checked;
+    if(!issue)arr.push([...numbers,rule,afterDip]);
   }
   const path=arr.length?model.simulate('own','',arr,''):null;
   setText('initialLimit',model?'Исходная планка '+money(model.cap)+' · проверка падения до '+money(A.s):'');
   steps.forEach((el,i)=>{
     const row=path?.rows[i];
+    const dip=el.querySelector('.dip span');
+    if(dip)dip.textContent='До этого шага цена падает до '+money(A.s);
     el.querySelector('.baseCap').textContent=model?'≤ '+money(model.cap):'—';
     const problem=i===arr.length?issue:path?.fail&&i===path.rows.length?path.errors.at(-1):'';
     const preview=el.querySelector('.draftRisk');
     const html=row?detailLine('Маржин-колл',money(row.mc))+planLine(row)+stressLine(row)+
       (row.before?'<small class="warn">'+row.before+'</small>':'')+repeatNote(row):
       problem?'<small class="bad">'+problem+'</small>':'';
-    if(preview.innerHTML!==html)preview.innerHTML=html;
+    setHTML(preview,html);
   });
   return {arr,issue};
 }
@@ -588,11 +662,11 @@ $('draft').oninput=e=>{
   if(e.target.matches('input'))previewDraft();
 };
 function edit(fresh=false){
-  const v=selected();$('draft').replaceChildren();setText('draftError','');
+  const v=selected();$('draft').replaceChildren();
   if(fresh||!v.steps.length)addDraft([A.p,0,0]);
-  else v.steps.forEach(([p,a,q,rule],i)=>addDraft([p,a,q??v.rows[i]?.q??0],rule));
+  else v.steps.forEach(([p,a,q,rule,afterDip],i)=>addDraft([p,a,q??v.rows[i]?.q??0],rule,afterDip));
   numberDraft();
-  openModal('editDialog');
+  openModal($('editDialog'));
 }
 $('editSteps').onclick=()=>edit();
 $('create').onclick=()=>edit(true);
@@ -607,13 +681,19 @@ $('save').onclick=()=>{
     ($('draft').children[arr.length]||$('draftError')).scrollIntoView({block:'nearest'});return;
   }
   own=arr;active='own';
-  $('editDialog').close();switchTab('steps');update();$('result').scrollIntoView({block:'start'});
+  $('editDialog').close();model=null;switchTab('steps');update();$('result').scrollIntoView({block:'start'});
 };
 makeFields();
-applyVenue(A.ex);
+applyVenue(position().ex);
 function onQuote(quote){
   const changed=quote.ex!==A.ex;
-  if(changed)applyVenue(quote.ex);
+  if(changed){
+    if(termsDialog.open){termsDialog.close();cancelTerms()}
+    applyVenue(quote.ex);
+  }else if(!fixed()&&!termsDialog.open){
+    const flex=position().flex;
+    if(profileKeys.some(k=>A[k]!==flex[k]))applyVenue(quote.ex);
+  }
   if(changed||priceMode!==quote.mode||(quote.mode==='manual'&&A.p!==quote.p))refreshLevels=true;
   priceMode=quote.mode;
   A.p=quote.p;status=quote.status;
@@ -623,6 +703,6 @@ function onQuote(quote){
 return {
   activate,onQuote,update,clear,
   finish(){if(setup)start();else if($('loanDialog').open)$('loanDone').click();else $('calc-entry').blur()},
-  help:()=>openModal('helpDialog')
+  help:()=>openModal($('helpDialog'))
 };
 }

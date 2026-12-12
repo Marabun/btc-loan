@@ -1,20 +1,19 @@
-import {venues,examples} from './config.js';
+import {venues,examples,venueDefaults} from './config.js';
+import {risk,loanLimits} from './engine.js';
+import {parse,openModal,moveLoanForm} from './ui.js';
 
 export function initCalculator() {
   const pane = document.getElementById('calculatorPane');
   const $ = id => document.getElementById('calc-' + id);
   const KEY = 'btc-loan-v2';
-  const EX = Object.fromEntries(Object.entries(venues).map(([key, v]) => [key, {
-    name: v.name, init: v.init, mc: v.m, liq: v.l, weight: v.weight,
-    delay: key === 'bybit' ? 93 : null
-  }]));
-
+  const savedLevels = ({init,m,l,weight}) => ({init,mc:m,liq:l,weight});
+  const defaults = key => savedLevels(venueDefaults(key,'flex'));
   const amounts = {btc:examples.collateral,free:examples.wallet,debt:examples.debt,own:examples.target,entry:examples.entry};
   const S = {
     btc: null, free: null, debt: null, own: null, entry: null,
-    ex: 'binance', mc: null, liq: null, weight: null,
-    lv: Object.fromEntries(Object.keys(EX).map(k => [k, { mc: EX[k].mc, liq: EX[k].liq, weight: EX[k].weight }])),
-    buy: 0, back: false, src: 'live', manual: null
+    ex: 'binance',
+    lv: Object.fromEntries(Object.keys(venues).map(k => [k, defaults(k)])),
+    buy: 0, back: false, manual: null
   };
 
   const isNum = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -28,28 +27,32 @@ export function initCalculator() {
         const entered = k === 'entry' || d.touched === true || d.mine?.[k] === true || !d.mine && d.touched !== false;
         S[k] = entered && isNum(d[k]) ? d[k] : null;
       }
-      if (Object.prototype.hasOwnProperty.call(EX, d.ex)) {
+      if (Object.hasOwn(venues, d.ex)) {
         S.ex = d.ex;
-        for (const k of Object.keys(EX)) {
+        for (const k of Object.keys(venues)) {
           const v = d.lv && d.lv[k];
           if (v && isLv(v.mc) && isLv(v.liq)) {
             S.lv[k].mc = v.mc; S.lv[k].liq = v.liq;
-            if (k === 'bybit' && isLv(v.weight)) S.lv[k].weight = v.weight;
+            S.lv[k].init = v.init > 0 && v.init < 100 && isLv(v.init) ? v.init : venues[k].init;
+            if (isLv(v.weight)) S.lv[k].weight = v.weight;
           }
         }
       }
       S.manual = d.src === 'manual' && isNum(d.manual) && d.manual > 0 ? d.manual : null;
-      S.src = S.manual ? 'manual' : 'live';
       return true;
     }
     return false;
   }
   restore();
-  const loadLevels = () => Object.assign(S, S.lv[S.ex]);
-  loadLevels();
+  const levels = () => S.lv[S.ex];
+  function flex() {
+    const {init,mc,liq,weight} = levels();
+    return {ex:S.ex,init,m:mc,l:liq,weight};
+  }
   const save = () => {
     try {
-      const { buy, back, mc, liq, weight, ...keep } = S;
+      const { buy, back, ...keep } = S;
+      keep.src = keep.manual ? 'manual' : 'live';
       localStorage.setItem(KEY, JSON.stringify(keep));
     } catch (e) {}
   };
@@ -59,23 +62,7 @@ export function initCalculator() {
     const f = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: max, minimumFractionDigits: min });
     return v => f.format(v).replace(/\s/g, T);
   };
-  const f0 = mk(0), f1 = mk(1, 1), f2 = mk(2), f3 = mk(3), f8 = mk(8);
-  // Ввод числа. Понимает «12 345,5», «12,345.50» и «12.345,50»: когда есть оба знака, дробный тот, что правее.
-  // money: в сумме и цене одиночный знак перед ровно тремя цифрами считается разделителем тысяч («12,345»).
-  const parse = (s, money) => {
-    let t = String(s).replace(/[^\d.,]/g, '');
-    const c = t.lastIndexOf(','), d = t.lastIndexOf('.');
-    if (c >= 0 && d >= 0) {
-      const dec = c > d ? ',' : '.';
-      t = t.split(dec === ',' ? '.' : ',').join('').replace(dec, '.');
-    } else if (c >= 0 || d >= 0) {
-      const parts = t.split(c >= 0 ? ',' : '.');
-      const groups = parts.length > 2 || (money && parts[1].length === 3 && /^[1-9]\d{0,2}$/.test(parts[0]));
-      t = parts.join(groups ? '' : '.');
-    }
-    const v = parseFloat(t);
-    return Number.isFinite(v) ? v : null;
-  };
+  const f0 = mk(0), f1 = mk(1, 1), f2 = mk(2), f3 = mk(3), f4 = mk(4), f8 = mk(8);
   const usd = v => '$' + f0(Math.round(v));
   const pct = v => f1(v) + T + '%';
   const btc = v => (v < 0.01 ? f8(v) : f3(v)) + U + 'BTC';
@@ -91,21 +78,26 @@ export function initCalculator() {
   };
 
 
-  let price = S.src === 'manual' ? S.manual : null;
+  let price = S.manual;
   let live = price ? 'manual' : 'wait';
   const mobile = matchMedia('(max-width: 860px)');
   const form = $('loanForm'), dialog = $('loanDialog');
   let setup = !(S.btc > 0 && S.debt !== null);
   function moveForm() {
     pane.classList.toggle('setup', setup);
-    if ((!mobile.matches || setup) && dialog.open) dialog.close();
-    const target = mobile.matches && !setup ? $('loanSlot') : $('dock');
-    if (form.parentNode !== target) target.append(form);
+    moveLoanForm(form, $('dock'), $('loanSlot'), dialog, $('openLoan'), mobile.matches && !setup);
   }
-  function openModal(el) {
-    if (!el.open) el.showModal();
-    el.querySelector('.modalBody').scrollTop = 0;
+  function focusError() {
+    const bad = form.querySelector('input:invalid') || (!$('mcErr').hidden && $('mc'));
+    if (!bad) return false;
+    if (bad.closest('details')) $('exFold').open = true;
+    bad.focus();
+    return true;
   }
+  function finishDialog() {
+    if (!focusError()) dialog.close();
+  }
+  $('loanDone').onclick = finishDialog;
   mobile.addEventListener('change', moveForm);
   $('openLoan').addEventListener('click', () => openModal(dialog));
   function editField(id) {
@@ -117,7 +109,8 @@ export function initCalculator() {
   $('setOwn').onclick=()=>editField('own');
 
   function start() {
-    const bad = !(S.btc > 0) ? 'btc' : S.debt === null ? 'debt' : !(S.weight > 0) ? 'weight' : !(S.liq > 0) ? 'liq' : null;
+    if (focusError()) return;
+    const bad = !(S.btc > 0) ? 'btc' : S.debt === null ? 'debt' : !(levels().weight > 0) ? 'weight' : !(levels().liq > 0) ? 'liq' : null;
     if (bad) {
       if ($(bad).closest('details')) $('exFold').open = true;
       set('missing', {btc:'Укажите залог в BTC больше нуля.',debt:'Укажите долг в USDT. Если долга нет, введите 0.',weight:'Укажите долю залога.',liq:'Укажите порог ликвидации.'}[bad]);
@@ -144,55 +137,85 @@ export function initCalculator() {
     $('exFold').open = false; plan.open = false;
     $('missing').hidden = true;
     setup = true;
-    moveForm(); render();
+    moveForm(); updateClear();
+    if (!pane.hidden) render();
     if(persist)save();
   }
 
-  const FIELDS = { btc: [f8, null], free: [f8, null], debt: [f2, null, true], own: [f8, null], entry: [f2, null, true],
-    mc: [f2, null], liq: [f2, null], weight: [f2, null], buy: [f8, 0] };
+  function updateClear() {
+    $('clear').hidden = !Object.keys(amounts).some(k => $(k).value) && !S.buy && !S.back;
+    const message = $('entry').validationMessage;
+    set('entryError',message);
+    $('entryError').hidden = !message;
+  }
+  const fields = {btc:8,free:8,debt:4,own:8,entry:4,mc:4,liq:4,weight:4,buy:8};
   const show = {};
-  for (const k of Object.keys(FIELDS)) {
-    const el = $(k), [fmt, empty, money] = FIELDS[k], isLevel = Object.hasOwn(S.lv[S.ex], k);
+  for (const [k,digits] of Object.entries(fields)) {
+    const el = $(k), isLevel = Object.hasOwn(levels(), k);
+    const fmt = digits === 8 ? f8 : f4;
+    const max = isLevel ? 100 : ['btc','free','own'].includes(k) ? 10000 : 1e9;
     if (k in amounts) el.placeholder = amounts[k];
     if (k === 'buy') el.placeholder = '0';
-    show[k] = () => { el.value = S[k] === null || k === 'buy' && !S.buy ? '' : fmt(S[k]); };
+    show[k] = () => {
+      const v = isLevel ? levels()[k] : S[k];
+      el.setCustomValidity('');
+      el.removeAttribute('aria-invalid');
+      el.value = v === null || k === 'buy' && !v ? '' : fmt(v);
+      // Старые сохранения могут содержать лишние знаки. Показываем их до исправления.
+      if (v !== null && Number(v.toFixed(digits)) !== v) {
+        el.value = String(v).replace('.',',');
+        el.setCustomValidity('Допустимо до ' + digits + ' знаков после запятой.');
+        el.setAttribute('aria-invalid','true');
+      }
+    };
     show[k]();
     el.addEventListener('input', () => {
-      let v = parse(el.value, money);
-      if (isLevel && v !== null) v = Math.min(v, 100);
-      S[k] = v === null ? empty : v;
-      if (isLevel) S.lv[S.ex][k] = S[k];
+      const value = parse(el, digits);
+      if (value > max) el.setCustomValidity('Допустимо до ' + f0(max) + (isLevel ? ' %.' : '.'));
+      if (el.validity.valid) {
+        const target = isLevel ? levels() : S;
+        target[k] = Number.isFinite(value) ? value : k === 'buy' ? 0 : null;
+        el.removeAttribute('aria-invalid');
+        if (k !== 'buy') save();
+      } else el.setAttribute('aria-invalid','true');
       $('missing').hidden = true;
-      el.removeAttribute('aria-invalid');
-      render(true); if (k !== 'buy') save();
+      updateClear();
+      if (!pane.hidden) render(true);
     });
     el.addEventListener('focus', () => el.select());
-    el.addEventListener('blur', show[k]);
+    el.addEventListener('blur', () => {
+      if (el.validity.valid && el.getAttribute('aria-invalid') !== 'true') {
+        const value = isLevel ? levels()[k] : S[k];
+        if (value !== null) el.value = k === 'buy' && !value ? '' : fmt(value);
+      }
+    });
     el.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || e.isComposing || k==='entry') return;
       e.preventDefault();
       const next = {btc:'free', free:'debt', debt:'own', own:'entry', weight:'mc', mc:'liq'}[k];
       if (next) $(next).focus();
       else if (setup) start();
-      else if (dialog.open) dialog.close();
+      else if (dialog.open) finishDialog();
       else el.blur();
     });
   }
 
   function showEx() {
-    const ex = EX[S.ex];
-    for (const k of ['mc','liq','weight']) $(k).placeholder = f2(ex[k]);
-    $('weightRow').hidden = S.ex !== 'bybit';
-    $('n-ex').textContent = 'Выдача до LTV ' + f2(ex.init) + T + '%. ' + (S.ex === 'bybit'
-      ? 'Укажите весь залог и долг по всем криптозаймам с обеспечением только в BTC.'
-      : 'Весь залог в BTC участвует в расчёте.');
+    const ex = venues[S.ex], base = defaults(S.ex);
+    $('missing').hidden = true;
+    for (const k of ['mc','liq','weight']) $(k).placeholder = f4(base[k]);
+    $('weightRow').hidden = S.ex !== 'bybit' && levels().weight === ex.weight;
+    $('n-ex').textContent = 'Выдача до LTV ' + f4(levels().init) + T + '%. Пороги Flex общие для обоих разделов.';
     show.mc(); show.liq(); show.weight();
   }
+  function setFlex(profile) {
+    S.lv[S.ex] = savedLevels(profile);
+    showEx();
+    save();
+    if (!pane.hidden) render(true);
+  }
   $('lvReset').addEventListener('click', () => {
-    const ex = EX[S.ex];
-    S.mc = S.lv[S.ex].mc = ex.mc; S.liq = S.lv[S.ex].liq = ex.liq;
-    S.weight = S.lv[S.ex].weight = ex.weight;
-    showEx(); render(true); save();
+    setFlex(venues[S.ex]);
     $('exFold').querySelector('summary').focus({ preventScroll: true });
   });
 
@@ -210,22 +233,20 @@ export function initCalculator() {
     for (const s of [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100]) if (m / s <= 200) return s;
     return 1000;
   };
-  // Центр бегунка шириной 28px ходит от 14px до 100% − 14px
-  const pos = f => 'calc(14px + (100% - 28px) * ' + Math.min(1, Math.max(0, f)).toFixed(4) + ')';
   function syncRange() {
     const B = (S.btc || 0) + (S.free || 0);
-    if (!(B > 0)) { range.disabled = true; range.value = 0; slider.style.setProperty('--p', pos(0)); return; }
+    if (!(B > 0)) { range.disabled = true; range.value = 0; slider.style.setProperty('--fraction', 0); return; }
     rStep = niceStep(B);
     rMax = Math.max(rStep, Math.floor(B / rStep + 1e-9) * rStep);
     range.disabled = false; range.step = rStep; range.max = rMax;
     const v = Math.min(S.buy || 0, rMax);
     range.value = v;
-    slider.style.setProperty('--p', pos(v / rMax));
+    slider.style.setProperty('--fraction', v / rMax);
   }
   range.addEventListener('input', () => {
     S.buy = +(+range.value).toFixed(8);
     show.buy();
-    render(true);
+    updateClear(); render(true);
   });
 
   const backEl = $('back');
@@ -233,19 +254,12 @@ export function initCalculator() {
   $('reset').addEventListener('click', () => {
     const had = document.activeElement === $('reset');
     S.buy = 0; S.back = false; backEl.checked = false;
-    show.buy(); render(true);
+    show.buy(); updateClear(); render(true);
     if (had) $('stateT').focus({ preventScroll: true });
   });
 
-  const mcOn = () => S.mc > 0 && S.mc < S.liq;
-  const delayed = () => EX[S.ex].delay && S.liq === EX[S.ex].liq && (!mcOn() || S.mc < EX[S.ex].delay);
   function position(coll, total, debt) {
-    // Коэффициент применяется к оценке залога, но все монеты остаются в портфеле.
-    const effective = coll * S.weight / 100;
-    const ltv = debt / (effective * price);
-    const at = level => debt / (effective * level / 100);
-    const liqP = at(S.liq), mcP = mcOn() ? at(S.mc) : null;
-    const graceP = delayed() ? at(EX[S.ex].delay) : null;
+    const {ltv,liq:liqP,mc:mcP,grace:graceP} = risk(flex(),coll,debt,price);
     // После погашения остаётся total − debt / P монет, или total × P − debt долларов.
     const surplus = total - S.own;
     const be = S.own > 0 && debt > 0 && surplus > 1e-12 ? debt / surplus : null;
@@ -254,20 +268,13 @@ export function initCalculator() {
     return { ltv, liqP, mcP, graceP, be, recovered, beUsd };
   }
 
-  function limits(coll, debt) {
-    // После каждой покупки под её залог можно занять долю k от прошлой суммы.
-    const k = EX[S.ex].init / 100 * (S.weight / 100);
-    const once = Math.max(0, k * coll * price - debt);
-    return { once, multi: once / (1 - k) };
-  }
-
   let V = {};
   const NOTES = {
     ltv: () => 'Долг с начисленными процентами, делённый на зачтённую стоимость залога. '
-      + (S.weight > 0 ? EX[S.ex].name + ' учитывает ' + f2(S.weight) + T + '% стоимости BTC в залоге.' : 'Укажите долю залога, которую учитывает биржа.'),
-    gap: () => V.inGrace ? NOTES.grace() : V.atLiq ? NOTES.liq() : V.M != null
+      + (levels().weight > 0 ? venues[S.ex].name + ' учитывает ' + f2(levels().weight) + T + '% стоимости BTC в залоге.' : 'Укажите долю залога, которую учитывает биржа.'),
+    gap: () => V.inGrace ? NOTES.grace() : V.atLiq ? NOTElevels().liq() : V.M != null
       ? 'На сколько должна упасть цена BTC, чтобы LTV дошёл до ' + f2(V.M) + T + '%. Тогда биржа попросит добавить залог или погасить часть долга.'
-      : 'На сколько должна упасть цена BTC, чтобы LTV дошёл до ' + f2(S.liq || 0) + T + '%. Тогда биржа продаст залог.',
+      : 'На сколько должна упасть цена BTC, чтобы LTV дошёл до ' + f2(levels().liq || 0) + T + '%. Тогда биржа продаст залог.',
     mc: () => 'Курс BTC, при котором биржа попросит добавить залог или погасить часть долга. Долг делится на количество BTC в залоге, коэффициент учёта и порог маржин-колла.',
     liq: () => 'Курс BTC, при котором возможна немедленная ликвидация. Долг делится на количество BTC в залоге, коэффициент учёта и порог ликвидации.',
     grace: () => 'При LTV от 93 % Bybit даёт до 24 часов. Если LTV всё это время остаётся на уровне 93 % или выше, возможна ликвидация. При 95 % она наступает сразу. Оставшееся время проверяйте на бирже.',
@@ -278,7 +285,7 @@ export function initCalculator() {
       + (S.entry > 0 && S.own > 0 ? ' Цель — ' + btcX(S.own) + ' × ' + usd(S.entry) + ' = ' + usd(S.own * S.entry) + '.' : ' Укажите вложенные BTC и цену входа.')
       + ' Чтобы получить этот курс, делим начальную стоимость вместе с долгом на все имеющиеся BTC.',
     left: () => 'Один и тот же остаток в BTC и долларах после продажи части монет для погашения долга. Под ним показана разница со стартовым портфелем. Докупка на заём по текущей цене этот остаток не меняет.',
-    buy: () => 'Разовый заём доступен под текущий залог при начальном LTV до ' + EX[S.ex].init + T + '%. В серии займов каждый раз добавляют купленные BTC в залог и снова занимают по той же цене. Показан теоретический предел всей серии, включая первый заём. На шкале он отмечен красным, если попадает в её диапазон. Биржа может выдать меньше.',
+    buy: () => 'Разовый заём доступен под текущий залог при начальном LTV до ' + levels().init + T + '%. В серии займов купленные BTC снова вносят в залог по той же цене. Красная отметка показывает предел всей серии с учётом заданных лимитов. Биржа может выдать меньше.',
     free: () => 'Все BTC этого портфеля, которые лежат вне залога. Они входят в остаток и расчёт безубытка, но не влияют на LTV, пока вы не вернёте их в залог.',
     own: () => 'Все свои BTC на старте, включая кошелёк, плюс последующие взносы. Не учитывайте повторно переводы между кошельком и залогом и монеты, купленные на заём.',
     entry: () => 'Цена одного BTC, по которой вы оцениваете исходный портфель в долларах. Для нескольких взносов используйте средневзвешенную цену. Поле нужно только для безубытка в долларах в разделе «Калькулятор».'
@@ -313,60 +320,63 @@ export function initCalculator() {
 
   function render(user) {
     syncRange();
-    const ex = EX[S.ex];
-    $('clear').hidden = !Object.keys(amounts).some(k => S[k] !== null) && !S.buy && !S.back;
+    const ex = venues[S.ex];
+    const badInput = form.querySelector('input:invalid');
+    const buyError = $('buy').validationMessage;
+    if (badInput && badInput !== $('entry')) {
+      set('missing', badInput.validationMessage);
+      $('missing').hidden = false;
+    }
 
     const free = S.free || 0;
     if (!(free > 0) && S.back) { S.back = false; backEl.checked = false; }
     $('backRow').hidden = !(free > 0);
     $('backLbl').textContent = 'Вернуть в залог ' + btcX(free);
 
-    const L = S.liq, M = mcOn() ? S.mc : null;
-    const Lc = Math.min(L || 0, 100);
-    $('tick').style.left = Lc + '%';
-    $('zone').style.width = (100 - Lc) + '%';
+    const {mc,liq:L,weight,init} = levels();
+    const M = mc > 0 && mc < L ? mc : null;
+    $('bar').style.setProperty('--liq', (L || 0) + '%');
+    $('bar').style.setProperty('--mc', (M || 0) + '%');
     $('tick2').hidden = $('zone2').hidden = M === null;
-    if (M !== null) {
-      $('tick2').style.left = M + '%';
-      $('zone2').style.left = M + '%';
-      $('zone2').style.width = (Lc - M) + '%';
-    }
     $('gapL').textContent = M !== null ? 'До маржин-колла' : 'До ликвидации';
-    $('posSum').textContent = S.btc > 0 && S.debt !== null ? btc(S.btc) + ' в залоге · долг ' + f2(S.debt) + U + 'USDT' : 'введите залог и долг';
-    const custom = S.mc !== ex.mc || L !== ex.liq || S.weight !== ex.weight;
-    $('exSum').textContent = ex.name + ' · ' + (L > 0 && S.weight > 0
+    $('posSum').textContent = badInput ? 'Проверьте введённые данные' : S.btc > 0 && S.debt !== null ? btc(S.btc) + ' в залоге · долг ' + f2(S.debt) + U + 'USDT' : 'введите залог и долг';
+    const custom = mc !== ex.m || L !== ex.l || weight !== ex.weight || init !== ex.init;
+    $('exSum').textContent = ex.name + ' · ' + (L > 0 && weight > 0
       ? (custom ? 'свои ' : '') + (M !== null ? f2(M) + ' / ' : '') + f2(L) + T + '%'
       : 'проверьте условия');
-    const mcBad = S.mc > 0 && L > 0 && S.mc >= L;
-    $('lvReset').hidden = !custom;
+    const mcBad = mc > 0 && (mc <= init || L > 0 && mc >= L);
+    set('mcErr', mc <= init ? 'Маржин-колл должен быть выше порога выдачи ' + f4(init) + T + '%.' : 'Маржин-колл должен быть ниже ликвидации.');
+    $('lvReset').hidden = !custom && !$('exFold').querySelector('input:invalid');
     $('mcErr').hidden = !mcBad;
-    $('weight').setAttribute('aria-invalid', S.weight > 0 ? 'false' : 'true');
-    $('mc').setAttribute('aria-invalid', mcBad ? 'true' : 'false');
+    $('weight').setAttribute('aria-invalid', weight > 0 && $('weight').validity.valid ? 'false' : 'true');
+    $('mc').setAttribute('aria-invalid', mcBad || !$('mc').validity.valid ? 'true' : 'false');
     if (mcBad) $('mc').setAttribute('aria-describedby', 'calc-mcErr'); else $('mc').removeAttribute('aria-describedby');
 
     const buy = S.buy || 0, ret = S.back ? free : 0;
-    const ready = S.btc > 0 && S.debt !== null && L > 0 && S.weight > 0 && price > 0;
-    $('graceRow').hidden = !ready || !delayed() || !(S.debt > 0 || buy > 0);
-    if ($('graceRow').hidden && openNote?.dataset.note === 'grace') closeNote();
+    const ready = !badInput && !buyError && !mcBad && S.btc > 0 && S.debt !== null && L > 0 && weight > 0 && price > 0;
     $('setEntry').hidden = !ready || S.entry > 0;
     $('setOwn').hidden = !ready || S.own > 0;
     const on = ready && (buy > 0 || ret > 0);
     tile.dataset.on = on || plan.open ? '1' : '0';
-    $('reset').hidden = !(buy > 0 || ret > 0);
+    $('reset').hidden = !(buyError || buy > 0 || ret > 0);
     $('miniRisk').hidden = !on && !plan.open;
-    const changes = [buy > 0 && '+' + btcX(buy) + ' на заём', ret > 0 && btcX(ret) + ' с кошелька'].filter(Boolean);
-    set('planSummary', changes.join(' · ') || (free > 0 ? 'Покупка на заём или перевод с кошелька' : 'Покупка на заём'));
-    const noPrice = S.src !== 'live' ? 'Введите цену BTC' : live === 'error' ? 'Нет связи, введите цену' : 'Загружаю цену…';
+    const changes = [!buyError && buy > 0 && '+' + btcX(buy) + ' на заём', ret > 0 && btcX(ret) + ' с кошелька'].filter(Boolean);
+    set('planSummary', buyError ? 'Проверьте сумму покупки' : changes.join(' · ') || (free > 0 ? 'Покупка на заём или перевод с кошелька' : 'Покупка на заём'));
+    const noPrice = live === 'error' ? 'Нет связи, введите цену' : 'Загружаю цену…';
     const stateTitle = !ready
-      ? !(price > 0) ? noPrice : !(S.weight > 0) ? 'Укажите долю залога' : !(L > 0) ? 'Задайте порог ликвидации' : 'Введите залог и долг'
+      ? badInput || mcBad ? 'Проверьте позицию' : buyError ? 'Проверьте докупку' : !(price > 0) ? noPrice : !(weight > 0) ? 'Укажите долю залога' : !(L > 0) ? 'Задайте порог ликвидации' : 'Введите залог и долг'
       : !on ? 'Сейчас' : buy > 0 && ret > 0 ? 'После изменений' : buy > 0 ? 'После докупки' : 'После перевода';
     set('stateT', stateTitle);
 
     V = { M };
     if (!ready) {
+      $('planWarning').hidden = true;
+      $('graceRow').hidden = true;
+      if (openNote?.dataset.note === 'grace') closeNote();
+      set('capLim',buyError,buyError?'bad':'');
       set('ltv', '—'); set('gap', '—', ''); set('gapWord', '', ''); set('ltvWas', '');
       for (const id of ['mcP','liqP','graceP','be','beUsd','left','leftUsd','onceBtc','multiBtc']) set(id, '—', '');
-      for (const id of ['mcSub','liqSub','beSub','beUsdSub','leftSub','leftUsdSub','mcWas','liqWas','beWas','beUsdWas','onceUsd','multiUsd','capLim','capFx']) set(id, '', '');
+      for (const id of ['mcSub','liqSub','beSub','beUsdSub','leftSub','leftUsdSub','mcWas','liqWas','beWas','beUsdWas','onceUsd','multiUsd','capFx']) set(id, '', '');
       $('fill').style.width = '0%'; $('ghost').hidden = true;
       $('oneTick').hidden = $('limTick').hidden = true; slider.style.setProperty('--l', '100%');
       range.setAttribute('aria-valuetext', btcX(buy));
@@ -381,6 +391,9 @@ export function initCalculator() {
     const cost = buy * price;
     const coll2 = S.btc + buy + ret, debt2 = S.debt + cost;
     const aft = on ? position(coll2, total + buy, debt2) : now;
+
+    $('graceRow').hidden = !aft.graceP;
+    if (!aft.graceP && openNote?.dataset.note === 'grace') closeNote();
 
     // LTV: число цветом текста, состояние несут полоса и слово у порога
     const ltvP = aft.ltv * 100, ltv0 = now.ltv * 100;
@@ -461,26 +474,30 @@ export function initCalculator() {
     else set('leftUsdSub', '', '');
 
     // Лимиты не зависят от шага ползунка или уже выбранной суммы покупки.
-    const { once, multi } = limits(S.btc + ret, S.debt);
-    const first = once / price, max = multi / price;
-    const over = buy > 0 && cost >= multi;
-    const repeat = !over && cost > once + 1e-8;
-    const showLimit = (prefix, amount) => {
-      const coins = amount / price;
+    const {one:first,max} = loanLimits(flex(),ex,S.btc + ret,S.debt,price);
+    const over = buy > max || (buy > 0 || ret > 0) && (now.liqP >= price || coll2 * price > ex.pledgeMax);
+    const repeat = !over && buy > first + 1e-10;
+    const warning = now.liqP >= price ? 'Исходная позиция в зоне ликвидации' :
+      coll2 * price > ex.pledgeMax ? 'Превышен лимит залога' : 'Докупка превышает лимит займа';
+    $('planWarning').hidden = !over;
+    if (over) set('planWarning','Только расчёт. ' + warning + '.','bad');
+    const showLimit = (prefix, coins) => {
+      const amount = coins * price;
       const scale = coins < 0.01 ? 1e8 : 1e4;
       const capped = Math.floor(coins * scale) / scale;
       set(prefix + 'Btc', coins > 0 && !capped ? '< 0,00000001 BTC' : (prefix === 'multi' && capped ? '≈ ' : '') + btcX(capped));
       set(prefix + 'Usd', f2(Math.floor(amount * 100) / 100) + U + 'USDT');
     };
-    showLimit('once', once); showLimit('multi', multi);
-    set('capLim', over ? 'Докупка превышает предел повторных займов'
+    showLimit('once', first); showLimit('multi', max);
+    set('capLim', over ? warning
       : repeat ? 'Нужны повторные займы с пополнением залога'
-      : !once ? 'Лимит ' + ex.name + ' исчерпан при LTV от ' + ex.init + T + '%'
+      : !first ? 'Свободного лимита займа на ' + ex.name + ' нет'
       : '', over ? 'bad' : repeat ? 'warn' : '');
     $('oneTick').hidden = !(first > 0 && first < rMax);
     $('limTick').hidden = !(max > 0 && max < rMax);
-    slider.style.setProperty('--one', pos(first / rMax));
-    slider.style.setProperty('--l', max >= rMax ? '100%' : max <= 0 ? '0%' : pos(max / rMax));
+    slider.style.setProperty('--first', first / rMax);
+    slider.style.setProperty('--limit', max / rMax);
+    slider.style.setProperty('--l', max >= rMax ? '100%' : max <= 0 ? '0%' : 'var(--limitPos)');
     set('capFx', buy > 0 ? '+' + f0(cost) + U + 'USDT к долгу · залог ' + btc(coll2)
       : ret > 0 ? 'Залог станет ' + btc(coll2) : '');
 
@@ -493,7 +510,7 @@ export function initCalculator() {
     refreshNote();
   }
 
-  moveForm(); showEx(); render();
+  moveForm(); showEx(); updateClear();
   return {
     activate(main) {
       closeNote();
@@ -503,8 +520,8 @@ export function initCalculator() {
         moveForm();
       }
     },
-    finish() { if (setup) start(); else if (dialog.open) dialog.close(); else $('entry').blur(); },
-    clear,
+    finish() { if (setup) start(); else if (dialog.open) finishDialog(); else $('entry').blur(); },
+    clear,setFlex,
     watch(onChange) {
       window.addEventListener('storage',e=>{
         if(e.key!==KEY)return;
@@ -512,24 +529,23 @@ export function initCalculator() {
         if(!restore())return;
         const empty=filled&&Object.keys(amounts).every(k=>S[k]===null);
         for (const key of Object.keys(amounts)) show[key]();
-        loadLevels();showEx();
+        showEx();updateClear();
         if(empty)clear(false);
         onChange(empty);
       });
     },
-    source: () => ({ ex: S.ex, manual: S.src === 'manual' ? S.manual : null }),
-    position: () => ({ ...S, free: S.free ?? 0 }),
+    source: () => ({ ex: S.ex, manual: S.manual }),
+    position: () => ({btc:S.btc,free:S.free ?? 0,debt:S.debt,own:S.own,ex:S.ex,flex:flex()}),
     onQuote({ex, p, status, mode}, user = false) {
       if (ex !== S.ex) {
         S.ex = ex;
-        loadLevels(); showEx();
+        showEx();
       }
       price = Number.isFinite(p) && p > 0 ? p : null;
       live = status;
-      S.src = mode;
       S.manual = mode === 'manual' ? price : null;
       if (user) save();
-      render(user);
+      if (!pane.hidden) render(user);
     },
     help() { openModal($('helpDialog')); }
   };
