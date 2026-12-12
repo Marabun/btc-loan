@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Заём под BTC</title>
-<meta name="description" content="Калькулятор займа под залог BTC: LTV, цена ликвидации и точка безубытка с живой ценой Binance или Bybit.">
+<meta name="description" content="Калькулятор займа под залог BTC. LTV, цена ликвидации, безубыток в BTC и долларах, лимиты докупки по курсу Binance или Bybit.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
@@ -103,16 +103,27 @@ button.chip svg{width:12px;height:12px;color:var(--accent)}
 .ghost{top:-2px;bottom:auto;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink2);border:2px solid var(--card);transition:left .18s ease-out}
 .still .fill,.still .ghost{transition:none}
 
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;margin:14px 0 0}
+.grid,.caps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:14px 0 0}
 .cell{min-width:0}
 .cell dt,.cell dd{margin:0}
-.cell .s,.cell .was{overflow:hidden;text-overflow:ellipsis}
-.v{font:600 1.25rem/1.2 var(--display);letter-spacing:-.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Строка «было» сохраняет место, чтобы ползунок не смещался при докупке. */
+.cell .k,.cell .s,.cell .was,.caps .s,.caps dt{white-space:normal;overflow-wrap:anywhere}
+.v{font:600 1.25rem/1.2 var(--display);letter-spacing:-.015em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.grace,.net{grid-column:1/-1}
+.grace{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:-4px 0 4px}
+.grace dd{font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
+.net{display:grid;grid-template-columns:inherit;column-gap:inherit;padding-top:10px;border-top:1px solid var(--line)}
+.net dt{grid-column:1/-1;margin-bottom:2px}
+.net dd{min-width:0}
+.net dd span{display:block}
+.set-entry{position:relative;background:none;border:0;padding:0;color:var(--accent);font:500 .8125rem/1.35 var(--text);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.set-entry::after{content:"";position:absolute;inset:-10px -3px}
+[data-tone="gain"]{color:var(--accent)}
 
 .note{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:var(--soft);font-size:.8125rem;line-height:1.4}
 
 /* «Что если» внутри плитки */
-.what{margin-top:10px;border-top:1px solid var(--line)}
+.what{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:8px;min-height:44px}
 .row-l{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;cursor:pointer}
 .row-l.fit{flex:0 1 auto}
@@ -123,6 +134,7 @@ label.row{cursor:pointer}
 .i svg{width:16px;height:16px;display:block}
 .field{flex:none;width:7.5rem;height:36px;padding:0 10px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);border:1px solid var(--edge);border-radius:10px;background:var(--card)}
 .field.ex{color:var(--ink2)}
+.field::placeholder{color:var(--ink2);opacity:1;font-size:.875rem}
 .field[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
 
 .slider{position:relative;height:44px;--p:14px;--l:100%}
@@ -133,8 +145,13 @@ label.row{cursor:pointer}
 .range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--knob);border:1px solid var(--edge);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .range:disabled{opacity:.45}
 .lim-tick{position:absolute;left:var(--l);top:14px;width:2px;height:16px;margin-left:-1px;border-radius:1px;background:var(--bad);pointer-events:none}
-.cap{margin:0;min-height:1.35em;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cap + .cap{margin-bottom:4px}
+.lim-tick.one{left:var(--one);background:var(--accent)}
+.caps{margin:0 0 6px}
+.caps dt{color:var(--ink2);font-size:.8125rem;line-height:1.35}
+.caps dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.caps .amount{font-weight:600}
+.cap{margin:4px 0;color:var(--ink2);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cap:empty{display:none}
 [data-tone="warn"]{color:var(--warn)}
 [data-tone="bad"]{color:var(--bad)}
 
@@ -177,17 +194,17 @@ label.row{cursor:pointer}
   .mkt,.foot{padding-left:13px;padding-right:13px}
   .fold summary{padding:0 12px}
   .fold-b{padding:0 12px 10px}
-  .grid{column-gap:8px}
+  .grid,.caps{column-gap:8px}
   .field{width:6.5rem}
   .v{font-size:1.125rem}
-  .cap{white-space:normal}
 }
 @media (max-width:18em){
   .hero{grid-template-columns:minmax(0,1fr)}
   .hero .k.r{grid-area:4/1;justify-self:start;margin-top:6px}
   .gap{grid-area:5/1;justify-self:start}
   .word{grid-area:6/1;justify-self:start}
-  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid,.caps{grid-template-columns:minmax(0,1fr)}
+  .net{row-gap:6px}
   div.row{flex-wrap:wrap;row-gap:0;padding-bottom:4px}
   div.row .field{margin-left:auto}
 }
@@ -204,7 +221,7 @@ label.row{cursor:pointer}
   .mkt,.foot{padding-left:25px;padding-right:25px}
   .ltv{font-size:2.5rem}
   .v,.gap{font-size:1.375rem}
-  .grid{row-gap:12px}
+  .grid{row-gap:10px}
 }
 @media (prefers-reduced-motion:reduce){
   .fill,.ghost,.sw,.sw::after,.chev,.reset,button.chip{transition:none}
@@ -275,17 +292,26 @@ label.row{cursor:pointer}
           <dd class="s" id="liqSub"></dd>
           <dd class="was" id="liqWas"></dd>
         </div>
+        <div class="cell grace" id="graceRow" hidden>
+          <dt><button class="k" type="button" data-note="grace" aria-expanded="false" aria-controls="noteB">Отсрочка до 24 ч · 93 %<svg aria-hidden="true"><use href="#ic-i"/></svg></button></dt>
+          <dd id="graceP">—</dd>
+        </div>
         <div class="cell">
-          <dt><button class="k" type="button" data-note="be" aria-expanded="false" aria-controls="noteB">Безубыток<svg aria-hidden="true"><use href="#ic-i"/></svg></button></dt>
+          <dt><button class="k" type="button" data-note="be" aria-expanded="false" aria-controls="noteB">Безубыток в BTC<svg aria-hidden="true"><use href="#ic-i"/></svg></button></dt>
           <dd class="v" id="be">—</dd>
           <dd class="s" id="beSub"></dd>
           <dd class="was" id="beWas"></dd>
         </div>
         <div class="cell">
-          <dt><button class="k" type="button" data-note="left" aria-expanded="false" aria-controls="noteB">Если закрыть долг<svg aria-hidden="true"><use href="#ic-i"/></svg></button></dt>
-          <dd class="v" id="left">—</dd>
-          <dd class="s" id="leftSub"></dd>
-          <dd class="was"></dd>
+          <dt><button class="k" type="button" data-note="beUsd" aria-label="Безубыток в долларах" aria-expanded="false" aria-controls="noteB">Безубыток в $<svg aria-hidden="true"><use href="#ic-i"/></svg></button></dt>
+          <dd class="v" id="beUsd">—</dd>
+          <dd class="s"><span id="beUsdSub"></span><button type="button" id="setEntry" class="set-entry" hidden>Указать цену входа</button></dd>
+          <dd class="was" id="beUsdWas"></dd>
+        </div>
+        <div class="cell net">
+          <dt><button class="k" type="button" data-note="left" aria-expanded="false" aria-controls="noteB">Если закрыть долг сейчас<svg aria-hidden="true"><use href="#ic-i"/></svg></button></dt>
+          <dd><span class="v" id="left">—</span><span class="s" id="leftSub"></span></dd>
+          <dd><span class="v" id="leftUsd">—</span><span class="s" id="leftUsdSub"></span></dd>
         </div>
       </dl>
       <p class="note" id="noteB" hidden></p>
@@ -299,9 +325,22 @@ label.row{cursor:pointer}
         </div>
         <p class="note" id="noteC" hidden></p>
         <div class="slider" id="slider">
-          <input class="range" id="buyRange" type="range" min="0" max="1" step="0.01" value="0" aria-labelledby="buyL">
+          <input class="range" id="buyRange" type="range" min="0" max="1" step="0.01" value="0" aria-labelledby="buyL" aria-describedby="limits capLim">
+          <span class="lim-tick one" id="oneTick" hidden></span>
           <span class="lim-tick" id="limTick" hidden></span>
         </div>
+        <dl class="caps" id="limits" aria-label="Расчётные лимиты докупки">
+          <div>
+            <dt>Разовый заём</dt>
+            <dd class="amount" id="onceBtc">—</dd>
+            <dd class="s" id="onceUsd"></dd>
+          </div>
+          <div>
+            <dt>Серия займов</dt>
+            <dd class="amount" id="multiBtc">—</dd>
+            <dd class="s" id="multiUsd"></dd>
+          </div>
+        </dl>
         <p class="cap" id="capLim"></p>
         <p class="cap" id="capFx"></p>
         <label class="row" id="backRow" hidden>
@@ -332,9 +371,16 @@ label.row{cursor:pointer}
           <label class="row-l fit" for="own">Вложено своих, BTC</label>
           <button class="i" type="button" data-note="own" aria-expanded="false" aria-controls="n-own" aria-label="Пояснение: вложено своих BTC"><svg aria-hidden="true"><use href="#ic-i"/></svg></button>
           <label class="row-f" for="own" aria-hidden="true"></label>
-          <input class="field" id="own" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off">
+          <input class="field" id="own" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off">
         </div>
         <p class="note" id="n-own" hidden></p>
+        <div class="row">
+          <label class="row-l fit" for="entry">Цена входа, $</label>
+          <button class="i" type="button" data-note="entry" aria-expanded="false" aria-controls="n-entry" aria-label="Пояснение к цене входа"><svg aria-hidden="true"><use href="#ic-i"/></svg></button>
+          <label class="row-f" for="entry" aria-hidden="true"></label>
+          <input class="field" id="entry" placeholder="за 1 BTC" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off">
+        </div>
+        <p class="note" id="n-entry" hidden></p>
       </div>
     </details>
 
@@ -346,6 +392,7 @@ label.row{cursor:pointer}
           <input type="radio" name="ex" id="ex-bybit" value="bybit"><label for="ex-bybit">Bybit</label>
         </div>
         <p class="ex-note" id="n-ex"></p>
+        <label class="row" id="weightRow" hidden><span class="row-l">Учёт залога, %</span><input class="field" id="weight" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label>
         <label class="row"><span class="row-l">Маржин-колл, %</span><input class="field" id="mc" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label>
         <label class="row"><span class="row-l">Ликвидация, %</span><input class="field" id="liq" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"></label>
         <p class="err" id="mcErr" hidden>Маржин-колл должен быть ниже ликвидации.</p>
@@ -353,7 +400,7 @@ label.row{cursor:pointer}
       </div>
     </details>
 
-    <p class="foot">Без комиссий и будущих процентов. <span id="footSrc">Цена: спот BTC/USDT на Binance.</span> Биржа считает LTV по своей индексной цене, она может немного отличаться.</p>
+    <p class="foot">Без комиссий и будущих процентов. 1 USDT ≈ 1 $. <span id="footSrc">Цена: спот BTC/USDT на Binance.</span> Биржа считает LTV по индексной цене. Точные пороги и лимиты смотрите в своём займе.</p>
   </div>
 </main>
 <div class="sr" id="live" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -364,20 +411,21 @@ label.row{cursor:pointer}
   const $ = id => document.getElementById(id);
   const KEY = 'btc-loan-v2';
 
-  // Биржи: источник цены и пороги LTV из официальных справок (сверено 07.12.2026).
-  // init: до какого LTV биржа выдаёт заём, mc: маржин-колл, liq: ликвидация.
+  // Пороги и доля BTC, засчитываемая в залог (сверено 12.12.2026).
+  // https://www.binance.com/en/loan/data — Flexible Rate Loan / Collateral Assets
+  // https://www.bybit.com/ru-RU/announcement-info/fixed-loan/ — Активы обеспечения
   const EX = {
     binance: {
-      name: 'Binance', init: 78, mc: 85, liq: 91,
+      name: 'Binance', init: 78, mc: 85, liq: 91, weight: 100,
       urls: ['https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT', 'https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT'],
       pick: j => j.price,
-      note: () => 'Binance Flexible Loan: выдача до LTV 78' + T + '%, маржин-колл на 85' + T + '%, ликвидация на 91' + T + '%. По справке Binance на 07.12.2026. Если у вас другие условия, поправьте пороги.'
+      note: 'Binance Flexible Loan выдаёт заём до LTV 78 %. Залог в BTC учитывается полностью. Пороги сверены 12.12.2026.'
     },
     bybit: {
-      name: 'Bybit', init: 80, mc: 85, liq: 95,
+      name: 'Bybit', init: 80, mc: 85, liq: 95, weight: 98, delay: 93,
       urls: ['https://api.bybit.com/v5/market/tickers?category=spot&symbol=BTCUSDT'],
       pick: j => j.result.list[0].lastPrice,
-      note: () => 'Bybit Crypto Loans: выдача до LTV 80' + T + '%, маржин-колл на 85' + T + '%. На 93' + T + '% начинается отсрочка 24 часа, на 95' + T + '% залог продаётся сразу. По справке Bybit на 07.12.2026. Если у вас другие условия, поправьте пороги.'
+      note: 'Bybit Crypto Loans выдаёт заём до LTV 80 %. На 12.12.2026 биржа учитывает 98 % стоимости BTC. Укажите весь залог и долг по всем криптозаймам с обеспечением только в BTC.'
     }
   };
 
@@ -385,9 +433,9 @@ label.row{cursor:pointer}
   // lv хранит пороги по каждой бирже; mc и liq — пороги выбранной.
   const MINE = ['btc', 'free', 'debt', 'own'];
   const S = {
-    btc: 1.8, free: 0.6, debt: 40000, own: 2,
-    ex: 'binance', mc: null, liq: null,
-    lv: Object.fromEntries(Object.keys(EX).map(k => [k, { mc: EX[k].mc, liq: EX[k].liq }])),
+    btc: 1.8, free: 0.6, debt: 40000, own: 2, entry: null,
+    ex: 'binance', mc: null, liq: null, weight: null,
+    lv: Object.fromEntries(Object.keys(EX).map(k => [k, { mc: EX[k].mc, liq: EX[k].liq, weight: EX[k].weight }])),
     buy: 0, back: false, src: 'live', manual: null,
     mine: Object.fromEntries(MINE.map(k => [k, false]))
   };
@@ -400,11 +448,15 @@ label.row{cursor:pointer}
     if (d && typeof d === 'object') {
       for (const k of ['btc', 'debt']) if (isNum(d[k]) || d[k] === null) S[k] = d[k];
       for (const k of ['free', 'own']) if (isNum(d[k])) S[k] = d[k];
+      if (isNum(d.entry) && d.entry > 0) S.entry = d.entry;
       if (Object.prototype.hasOwnProperty.call(EX, d.ex)) {
         S.ex = d.ex;
         for (const k of Object.keys(EX)) {
           const v = d.lv && d.lv[k];
-          if (v && isLv(v.mc) && isLv(v.liq)) S.lv[k] = { mc: v.mc, liq: v.liq };
+          if (v && isLv(v.mc) && isLv(v.liq)) {
+            S.lv[k].mc = v.mc; S.lv[k].liq = v.liq;
+            if (k === 'bybit' && isLv(v.weight)) S.lv[k].weight = v.weight;
+          }
         }
       }
       if (d.src === 'manual' && isNum(d.manual) && d.manual > 0) { S.src = 'manual'; S.manual = d.manual; }
@@ -413,10 +465,11 @@ label.row{cursor:pointer}
       else if (d.mine && typeof d.mine === 'object') for (const k of MINE) S.mine[k] = d.mine[k] === true;
     }
   } catch (e) {}
-  S.mc = S.lv[S.ex].mc; S.liq = S.lv[S.ex].liq;
+  const loadLevels = () => Object.assign(S, S.lv[S.ex]);
+  loadLevels();
   const save = () => {
     try {
-      const { buy, back, mc, liq, ...keep } = S;
+      const { buy, back, mc, liq, weight, ...keep } = S;
       localStorage.setItem(KEY, JSON.stringify(keep));
     } catch (e) {}
   };
@@ -446,7 +499,7 @@ label.row{cursor:pointer}
   };
   const usd = v => f0(Math.round(v)) + U + '$';
   const pct = v => f1(v) + T + '%';
-  const btc = v => f3(v) + U + 'BTC';
+  const btc = v => (v < 0.01 ? f8(v) : f3(v)) + U + 'BTC';
   const btcX = v => f8(v) + U + 'BTC';
   const rel = (a, b) => {
     const d = (a / b - 1) * 100;
@@ -484,7 +537,10 @@ label.row{cursor:pointer}
       : s === 'error' ? 'Нет связи с ' + name + ': цена не обновляется, её можно ввести вручную.'
       : 'Цена: спот BTC/USDT на ' + name + '.';
   };
-  const showEx = () => { $('n-ex').textContent = EX[S.ex].note(); };
+  const showEx = () => {
+    $('n-ex').textContent = EX[S.ex].note;
+    $('weightRow').hidden = S.ex !== 'bybit';
+  };
   priceEl.addEventListener('input', () => {
     S.src = 'manual';
     S.manual = price = parse(priceEl.value, true);
@@ -549,10 +605,11 @@ label.row{cursor:pointer}
   }
 
   // Поля ввода
-  const FIELDS = { btc: [f8, null], free: [f8, 0], debt: [f2, null, true], own: [f8, 0], mc: [f2, null], liq: [f2, null], buy: [f8, 0] };
+  const FIELDS = { btc: [f8, null], free: [f8, 0], debt: [f2, null, true], own: [f8, 0], entry: [f2, null, true],
+    mc: [f2, null], liq: [f2, null], weight: [f2, null], buy: [f8, 0] };
   const show = {};
   for (const k of Object.keys(FIELDS)) {
-    const el = $(k), [fmt, empty, money] = FIELDS[k], isLevel = k === 'mc' || k === 'liq';
+    const el = $(k), [fmt, empty, money] = FIELDS[k], isLevel = Object.hasOwn(S.lv[S.ex], k);
     show[k] = () => { el.value = S[k] === null ? '' : fmt(S[k]); };
     show[k]();
     el.addEventListener('input', () => {
@@ -560,7 +617,7 @@ label.row{cursor:pointer}
       if (isLevel && v !== null) v = Math.min(v, 100);
       S[k] = v === null ? empty : v;
       if (isLevel) S.lv[S.ex][k] = S[k];
-      else if (k !== 'buy') S.mine[k] = true;
+      else if (MINE.includes(k)) S.mine[k] = true;
       render(true); save();
     });
     el.addEventListener('focus', () => el.select());
@@ -572,16 +629,17 @@ label.row{cursor:pointer}
     r.checked = r.value === S.ex;
     r.addEventListener('change', () => {
       if (!r.checked) return;
-      S.ex = r.value; S.mc = S.lv[S.ex].mc; S.liq = S.lv[S.ex].liq;
-      show.mc(); show.liq();
-      if (S.src === 'live') live = 'wait';
+      S.ex = r.value; loadLevels();
+      show.mc(); show.liq(); show.weight();
+      if (S.src === 'live') { live = 'wait'; price = null; showPrice(); }
       showSrc(); showEx(); render(true); save(); tick();
     });
   }
   $('lvReset').addEventListener('click', () => {
     const ex = EX[S.ex];
     S.mc = S.lv[S.ex].mc = ex.mc; S.liq = S.lv[S.ex].liq = ex.liq;
-    show.mc(); show.liq(); render(true); save();
+    S.weight = S.lv[S.ex].weight = ex.weight;
+    show.mc(); show.liq(); show.weight(); render(true); save();
     // кнопка скрылась: фокус уходит на выбранную биржу, клавиатуру это не открывает
     document.querySelector('input[name="ex"]:checked').focus({ preventScroll: true });
   });
@@ -589,6 +647,11 @@ label.row{cursor:pointer}
   // Раскрытия. Телефон: позиция открыта, пока в ней остались числа примера. Широкий экран: оба открыты всегда,
   // а то, что человек раскрыл на узком, возвращается при обратном переходе (поворот телефона).
   const posFold = $('posFold'), exFold = $('exFold');
+  $('setEntry').addEventListener('click', () => {
+    posFold.open = true;
+    $('entry').focus({ preventScroll: true });
+    $('entry').scrollIntoView({ block: 'center' });
+  });
   const wide = matchMedia('(min-width:52em)');
   let narrow = null;
   posFold.open = !allMine();
@@ -660,34 +723,52 @@ label.row{cursor:pointer}
   });
 
   // Расчёт. coll: BTC в залоге, total: все BTC вместе с выведенными, debt: долг
-  const mcOn = () => S.mc > 0 && S.mc <= S.liq;
+  const mcOn = () => S.mc > 0 && S.mc < S.liq;
+  const delayed = () => EX[S.ex].delay && S.liq === EX[S.ex].liq && (!mcOn() || S.mc < EX[S.ex].delay);
   function position(coll, total, debt) {
-    const ltv = debt / (coll * price);
-    const liqP = debt / (coll * S.liq / 100);
-    const mcP = mcOn() ? debt / (coll * S.mc / 100) : null;
-    const bought = total - S.own;
-    let be = null, why = '';
-    if (debt <= 0) why = 'paid';
-    else if (bought <= 1e-12) why = 'short';
-    else be = debt / bought;
-    return { ltv, liqP, mcP, be, why };
+    // Коэффициент применяется к оценке залога, но все монеты остаются в портфеле.
+    const effective = coll * S.weight / 100;
+    const ltv = debt / (effective * price);
+    const at = level => debt / (effective * level / 100);
+    const liqP = at(S.liq), mcP = mcOn() ? at(S.mc) : null;
+    const graceP = delayed() ? at(EX[S.ex].delay) : null;
+    // После погашения остаётся total − debt / P монет, или total × P − debt долларов.
+    const surplus = total - S.own;
+    const be = S.own > 0 && debt > 0 && surplus > 1e-12 ? debt / surplus : null;
+    const recovered = debt === 0 && surplus >= -1e-12;
+    const beUsd = S.own > 0 && S.entry > 0 ? (S.own * S.entry + debt) / total : null;
+    return { ltv, liqP, mcP, graceP, be, recovered, beUsd };
+  }
+
+  function limits(coll, debt) {
+    // После каждой покупки под её залог можно занять долю k от прошлой суммы.
+    const k = EX[S.ex].init / 100 * (S.weight / 100);
+    const once = Math.max(0, k * coll * price - debt);
+    return { once, multi: once / (1 - k) };
   }
 
   // Пояснения: открыто одно, текст собирается из текущих чисел
   let V = {};
   const NOTES = {
-    ltv: () => 'Долг, делённый на стоимость залога. ' + (V.M != null ? 'Маржин-колл на ' + f2(V.M) + T + '%, ликвидация на ' : 'Ликвидация на ') + f2(S.liq || 0) + T + '%: отметки на полосе.',
-    gap: () => V.M != null
+    ltv: () => 'Долг с начисленными процентами, делённый на зачтённую стоимость залога. '
+      + (S.weight > 0 ? EX[S.ex].name + ' учитывает ' + f2(S.weight) + T + '% стоимости BTC в залоге.' : 'Укажите долю залога, которую учитывает биржа.'),
+    gap: () => V.inGrace ? NOTES.grace() : V.atLiq ? NOTES.liq() : V.M != null
       ? 'На сколько должна упасть цена BTC, чтобы LTV дошёл до ' + f2(V.M) + T + '%. Тогда биржа попросит добавить залог или погасить часть долга.'
       : 'На сколько должна упасть цена BTC, чтобы LTV дошёл до ' + f2(S.liq || 0) + T + '%. Тогда биржа продаст залог.',
-    mc: () => 'Цена BTC, при которой LTV дойдёт до порога маржин-колла: биржа попросит добавить залог или погасить часть долга. Считается как долг ÷ (BTC в залоге × порог).',
-    liq: () => 'Цена BTC, при которой LTV дойдёт до порога ликвидации: биржа продаст залог. Считается как долг ÷ (BTC в залоге × порог).',
-    be: () => 'Цена BTC, при которой продажа купленных на заём монет гасит весь долг, а вложенные BTC остаются целыми. Считается как долг ÷ (все BTC − вложенные). Если всех BTC не больше, чем вложено, безубытка нет ни при какой цене.',
-    left: () => 'Сколько BTC останется всего, если по текущей цене продать часть монет и погасить весь долг. Докупка на заём это число не меняет.',
-    buy: () => 'Долг растёт на сумму покупки по текущей цене, купленные BTC идут в залог. ' + EX[S.ex].name + ' выдаёт заём, пока LTV после него не выше ' + EX[S.ex].init + T + '%: это отметка на ползунке.'
-      + ((S.free || 0) > 0 ? ' Возврат BTC в залог снижает LTV и на безубыток не влияет.' : ''),
-    free: () => 'BTC, которые вы вывели из залога и держите отдельно.',
-    own: () => 'Сколько BTC вы внесли своих за всё время: первый залог и всё, что довнесли позже. Это не то, что лежит сейчас. От этого числа считается безубыток, с ним же сравнивается остаток после закрытия долга.'
+    mc: () => 'Курс BTC, при котором биржа попросит добавить залог или погасить часть долга. Долг делится на количество BTC в залоге, коэффициент учёта и порог маржин-колла.',
+    liq: () => 'Курс BTC, при котором возможна немедленная ликвидация. Долг делится на количество BTC в залоге, коэффициент учёта и порог ликвидации.',
+    grace: () => 'При LTV от 93 % Bybit даёт до 24 часов. Если LTV всё это время остаётся на уровне 93 % или выше, возможна ликвидация. При 95 % она наступает сразу. Оставшееся время проверяйте на бирже.',
+    be: () => 'Курс BTC, при котором после погашения долга останется столько же монет, сколько вы вложили.'
+      + (S.own > 0 ? ' Цель — ' + btcX(S.own) + '.' : '')
+      + ' Пока есть долг, для достижения цели одним ростом курса нужно иметь больше BTC, чем вложено.',
+    beUsd: () => 'Курс BTC, при котором после погашения долга восстановится стоимость вложенных монет в долларах.'
+      + (S.entry > 0 && S.own > 0 ? ' Цель — ' + btcX(S.own) + ' × ' + usd(S.entry) + ' = ' + usd(S.own * S.entry) + '.' : ' Укажите вложенные BTC и цену входа.')
+      + ' Чтобы получить этот курс, делим начальную стоимость вместе с долгом на все имеющиеся BTC.',
+    left: () => 'Один и тот же остаток в BTC и долларах после продажи части монет для погашения долга. Под ним показана разница со стартовым портфелем. Докупка на заём по текущей цене этот остаток не меняет.',
+    buy: () => 'Разовый заём доступен под текущий залог при начальном LTV до ' + EX[S.ex].init + T + '%. В серии займов каждый раз добавляют купленные BTC в залог и снова занимают по той же цене. Показан теоретический предел всей серии, включая первый заём. На шкале он отмечен красным, если попадает в её диапазон. Биржа может выдать меньше.',
+    free: () => 'Все BTC этого портфеля, которые лежат вне залога. Они входят в остаток и расчёт безубытка, но не влияют на LTV, пока вы не вернёте их в залог.',
+    own: () => 'Все свои BTC на старте, включая кошелёк, плюс последующие взносы. Не учитывайте повторно переводы между кошельком и залогом и монеты, купленные на заём.',
+    entry: () => 'Цена одного BTC, по которой вы оцениваете исходный портфель в долларах. Для нескольких взносов используйте средневзвешенную цену. Если оставить поле пустым, долларовый безубыток не рассчитывается.'
   };
   let openNote = null;
   const closeNote = () => {
@@ -735,22 +816,26 @@ label.row{cursor:pointer}
     }
     $('gapL').textContent = M !== null ? 'До маржин-колла' : 'До ликвидации';
     $('posSum').textContent = S.btc > 0 && S.debt !== null ? btc(S.btc) + ' · долг ' + f0(S.debt) + U + 'USDT' : 'введите залог и долг';
-    const custom = S.mc !== ex.mc || L !== ex.liq;
-    const mcBad = S.mc > 0 && L > 0 && S.mc > L;
-    $('exSum').textContent = ex.name + ' · ' + (L > 0 ? (custom ? 'свои ' : '') + (M !== null ? f2(M) + ' / ' : '') + f2(L) + T + '%' : 'порог не задан');
+    const custom = S.mc !== ex.mc || L !== ex.liq || S.weight !== ex.weight;
+    const mcBad = S.mc > 0 && L > 0 && S.mc >= L;
+    $('exSum').textContent = ex.name + ' · ' + (L > 0 && S.weight > 0 ? (custom ? 'свои ' : '') + (M !== null ? f2(M) + ' / ' : '') + f2(L) + T + '%' : 'проверьте условия');
     $('lvReset').hidden = !custom;
-    $('lvReset').textContent = 'Вернуть пороги ' + ex.name + ': ' + ex.mc + ' / ' + ex.liq + T + '%';
+    $('lvReset').textContent = 'Вернуть условия ' + ex.name;
     $('mcErr').hidden = !mcBad;
+    $('weight').setAttribute('aria-invalid', S.weight > 0 ? 'false' : 'true');
     $('mc').setAttribute('aria-invalid', mcBad ? 'true' : 'false');
     if (mcBad) $('mc').setAttribute('aria-describedby', 'mcErr'); else $('mc').removeAttribute('aria-describedby');
 
     const buy = S.buy || 0, ret = S.back ? free : 0;
-    const ready = S.btc > 0 && S.debt !== null && L > 0 && price > 0;
+    const ready = S.btc > 0 && S.debt !== null && L > 0 && S.weight > 0 && price > 0;
+    $('graceRow').hidden = !ready || !delayed() || !(S.debt > 0 || buy > 0);
+    if ($('graceRow').hidden && openNote?.dataset.note === 'grace') closeNote();
+    $('setEntry').hidden = !ready || !(S.own > 0) || S.entry > 0;
     const on = ready && (buy > 0 || ret > 0);
     tile.dataset.on = on ? '1' : '0';
     $('reset').hidden = !(buy > 0 || ret > 0);
     const noPrice = S.src !== 'live' ? 'Введите цену BTC' : live === 'error' ? 'Нет связи, введите цену' : 'Загружаю цену…';
-    $('stateT').textContent = !ready ? (!(price > 0) ? noPrice : !(L > 0) ? 'Задайте порог ликвидации' : 'Введите залог и долг')
+    $('stateT').textContent = !ready ? (!(price > 0) ? noPrice : !(S.weight > 0) ? 'Укажите долю залога' : !(L > 0) ? 'Задайте порог ликвидации' : 'Введите залог и долг')
       : !on ? 'Сейчас'
       : buy > 0 && ret > 0 ? 'Если докупить и вернуть'
       : buy > 0 ? 'Если докупить ' + btcX(buy) : 'Если вернуть ' + btcX(free);
@@ -758,12 +843,10 @@ label.row{cursor:pointer}
     V = { M };
     if (!ready) {
       set('ltv', '—'); set('gap', '—', ''); set('gapWord', '', ''); set('ltvWas', '');
-      set('mcP', '—'); set('liqP', '—'); set('be', '—'); set('left', '—', '');
-      set('mcSub', '', ''); set('liqSub', '', ''); set('beSub', ''); set('leftSub', '', '');
-      set('mcWas', ''); set('liqWas', ''); set('beWas', '');
-      set('capLim', '', ''); set('capFx', '');
+      for (const id of ['mcP','liqP','graceP','be','beUsd','left','leftUsd','onceBtc','multiBtc']) set(id, '—', '');
+      for (const id of ['mcSub','liqSub','beSub','beUsdSub','leftSub','leftUsdSub','mcWas','liqWas','beWas','beUsdWas','onceUsd','multiUsd','capLim','capFx']) set(id, '', '');
       $('fill').style.width = '0%'; $('ghost').hidden = true;
-      $('limTick').hidden = true; slider.style.setProperty('--l', '100%');
+      $('oneTick').hidden = $('limTick').hidden = true; slider.style.setProperty('--l', '100%');
       range.setAttribute('aria-valuetext', btcX(buy));
       refreshNote();
       return;
@@ -792,8 +875,9 @@ label.row{cursor:pointer}
     const thr = M !== null ? aft.mcP : aft.liqP;
     let gapText, gapTone = '', word = '', wordTone = '';
     if (!(debt2 > 0)) { gapText = '—'; word = 'долга нет'; }
-    else if (aft.liqP >= price) { $('gapL').textContent = 'Ликвидация'; gapText = 'наступила'; gapTone = 'bad'; }
-    else if (M !== null && aft.mcP >= price) { $('gapL').textContent = 'Маржин-колл'; gapText = 'наступил'; gapTone = 'bad'; }
+    else if (aft.liqP >= price) { V.atLiq = true; $('gapL').textContent = 'Ликвидация'; gapText = 'LTV ≥ ' + f2(L) + T + '%'; gapTone = 'bad'; }
+    else if (aft.graceP >= price) { V.inGrace = true; $('gapL').textContent = 'Отсрочка Bybit'; gapText = 'LTV ≥ 93 %'; gapTone = 'bad'; }
+    else if (M !== null && aft.mcP >= price) { $('gapL').textContent = 'Маржин-колл'; gapText = 'LTV ≥ ' + f2(M) + T + '%'; gapTone = 'bad'; }
     else {
       gapText = rel(thr, price);
       if (tone !== 'ok') { gapTone = wordTone = 'warn'; word = 'близко'; }
@@ -804,45 +888,68 @@ label.row{cursor:pointer}
     // Цены порогов
     const pText = v => v > 0 ? usd(v) : '—';
     const wasOf = (a, n) => !on || a === n ? '' : n === '—' ? 'долга не было' : 'было ' + n;
-    if (M === null) { set('mcP', '—'); set('mcSub', mcBad ? 'порог выше ликвидации' : 'порог не задан', mcBad ? 'bad' : ''); set('mcWas', ''); }
+    if (M === null) { set('mcP', '—'); set('mcSub', mcBad ? 'проверьте порог' : 'порог не задан', mcBad ? 'bad' : ''); set('mcWas', ''); }
     else {
       const hit = aft.mcP >= price;
       set('mcP', pText(aft.mcP));
-      set('mcSub', !(aft.mcP > 0) ? 'долга нет' : hit ? 'уже наступил' : 'LTV ' + f2(M) + T + '%', hit ? 'bad' : '');
+      set('mcSub', !(aft.mcP > 0) ? 'долга нет' : hit ? 'порог достигнут' : 'LTV ' + f2(M) + T + '%', hit ? 'bad' : '');
       set('mcWas', wasOf(pText(aft.mcP), pText(now.mcP)));
     }
     {
       const hit = aft.liqP >= price;
       set('liqP', pText(aft.liqP));
-      set('liqSub', !(aft.liqP > 0) ? 'долга нет' : hit ? 'уже наступила' : 'LTV ' + f2(L) + T + '% · ' + rel(aft.liqP, price), hit ? 'bad' : '');
+      set('liqSub', !(aft.liqP > 0) ? 'долга нет' : hit ? 'порог достигнут' : 'LTV ' + f2(L) + T + '% · ' + rel(aft.liqP, price), hit ? 'bad' : '');
+      set('graceP', pText(aft.graceP), aft.graceP >= price ? 'bad' : '');
       set('liqWas', wasOf(pText(aft.liqP), pText(now.liqP)));
     }
 
-    // Безубыток
-    const beText = p => p.be !== null ? usd(p.be) : 'Нет';
+    // Обе точки безубытка выражены в цене одного BTC. Сравниваем разные цели.
+    const beText = p => !(S.own > 0) ? '—' : p.be !== null ? usd(p.be) : p.recovered ? 'Достигнут' : 'Нет';
+    const target = level => price >= level ? 'цель достигнута' : level / price < 1.0005 ? 'до цели < 0,1 %' : 'до цели ' + rel(level, price);
+    const noOwn = 'укажите свои BTC';
     set('be', beText(aft));
-    const short = S.own - (total + buy);
-    set('beSub', aft.be !== null ? rel(aft.be, price) : aft.why === 'paid' ? 'долга нет'
-      : short > 1e-9 ? 'не хватает ' + btc(short) : 'купленных BTC нет');
-    set('beWas', on && beText(aft) !== beText(now) ? (now.be !== null ? 'было ' + usd(now.be) : 'раньше не было') : '');
+    set('beSub', !(S.own > 0) ? noOwn : aft.be !== null ? target(aft.be) : 'цель ' + btc(S.own));
+    set('beWas', on && beText(aft) !== beText(now) ? (now.be !== null ? 'было ' + usd(now.be) : now.recovered ? 'цель достигнута' : 'раньше не было') : '');
+    set('beUsd', pText(aft.beUsd));
+    set('beUsdSub', !(S.own > 0) ? noOwn : aft.beUsd === null ? '' : target(aft.beUsd));
+    set('beUsdWas', on && pText(aft.beUsd) !== pText(now.beUsd) ? 'было ' + pText(now.beUsd) : '');
 
-    // Если закрыть долг сейчас: от докупки не зависит
+    // Продажа по цене покупки взаимно погашает докупку и добавочный долг.
     const left = total - S.debt / price;
-    if (left >= 0) { set('left', btc(left), ''); set('leftSub', S.own > 0 ? 'вложено ' + f3(S.own) : '', ''); }
-    else { set('left', '−' + btc(-left), 'bad'); set('leftSub', 'монет не хватит на долг', 'bad'); }
+    const equity = total * price - S.debt;
+    const delta = (id, diff, unit, threshold) => {
+      if (Math.abs(diff) < threshold) { set(id, 'на уровне старта', ''); return; }
+      set(id, (diff < 0 ? '−' : '+') + unit(Math.abs(diff)) + ' к старту', diff < 0 ? 'bad' : 'gain');
+    };
+    set('left', (left < 0 ? '−' : '') + btc(Math.abs(left)), left < 0 ? 'bad' : '');
+    set('leftUsd', (equity < 0 ? '−' : '') + usd(Math.abs(equity)), equity < 0 ? 'bad' : '');
+    if (left < 0) set('leftSub', 'не хватит на долг', 'bad');
+    else if (S.own > 0) delta('leftSub', left - S.own, btc, 0.000000005);
+    else set('leftSub', '', '');
+    if (aft.beUsd !== null) delta('leftUsdSub', equity - S.own * S.entry, usd, 0.5);
+    else set('leftUsdSub', '', '');
 
-    // Лимит выдачи: сколько BTC можно докупить на заём, пока LTV не выше порога выдачи биржи
-    const init = ex.init / 100;
-    const lim = (init * (S.btc + ret) * price - S.debt) / ((1 - init) * price);
-    const limShown = Math.floor(lim / rStep + 1e-9) * rStep;
-    const over = buy > 0 && ltvP > ex.init + 1e-9;
-    const ltvBase = S.debt / ((S.btc + ret) * price) * 100;
-    set('capLim', over ? 'LTV ' + pct(ltvP) + ' выше лимита ' + ex.name + ' (' + ex.init + T + '%)'
-      : limShown > 0 ? 'Лимит выдачи ' + ex.name + ': до ' + btc(limShown)
-      : 'LTV ' + (ltvBase > ex.init + 0.05 ? 'выше лимита' : 'у лимита') + ' выдачи ' + ex.name + ' (' + ex.init + T + '%)', over ? 'bad' : '');
-    // Отметка привязана к шагу ползунка, поэтому не дрожит от обновления цены
-    $('limTick').hidden = !(limShown > 0 && limShown < rMax);
-    slider.style.setProperty('--l', limShown >= rMax ? '100%' : pos(limShown / rMax));
+    // Лимиты не зависят от шага ползунка или уже выбранной суммы покупки.
+    const { once, multi } = limits(S.btc + ret, S.debt);
+    const first = once / price, max = multi / price;
+    const over = buy > 0 && cost >= multi;
+    const repeat = !over && cost > once + 1e-8;
+    const showLimit = (prefix, amount) => {
+      const coins = amount / price;
+      const scale = coins < 0.01 ? 1e8 : 1e4;
+      const capped = Math.floor(coins * scale) / scale;
+      set(prefix + 'Btc', coins > 0 && !capped ? '< 0,00000001 BTC' : (prefix === 'multi' && capped ? '≈ ' : '') + btcX(capped));
+      set(prefix + 'Usd', f2(Math.floor(amount * 100) / 100) + U + 'USDT');
+    };
+    showLimit('once', once); showLimit('multi', multi);
+    set('capLim', over ? 'Докупка превышает предел повторных займов'
+      : repeat ? 'Нужны повторные займы с пополнением залога'
+      : !once ? 'Лимит ' + ex.name + ' исчерпан при LTV от ' + ex.init + T + '%'
+      : '', over ? 'bad' : repeat ? 'warn' : '');
+    $('oneTick').hidden = !(first > 0 && first < rMax);
+    $('limTick').hidden = !(max > 0 && max < rMax);
+    slider.style.setProperty('--one', pos(first / rMax));
+    slider.style.setProperty('--l', max >= rMax ? '100%' : max <= 0 ? '0%' : pos(max / rMax));
     set('capFx', buy > 0 ? '+' + f0(cost) + U + 'USDT к долгу · залог ' + btc(coll2)
       : ret > 0 ? 'Залог станет ' + btc(coll2) : '');
 
@@ -850,7 +957,8 @@ label.row{cursor:pointer}
     if (!armed) { armed = true; requestAnimationFrame(() => requestAnimationFrame(() => tile.classList.remove('still'))); }
     if (user) {
       say((!on ? 'Сейчас' : (buy > 0 ? 'Если докупить ' + btcX(buy) : '') + (buy > 0 && ret > 0 ? ' и ' : '') + (ret > 0 ? (buy > 0 ? 'вернуть в залог ' : 'Если вернуть в залог ') + btcX(free) : '')) + ': LTV ' + pct(ltvP) + ', ' + $('gapL').textContent.toLowerCase() + ' ' + gapText
-        + ', ликвидация при ' + pText(aft.liqP) + ', безубыток ' + (aft.be !== null ? usd(aft.be) : 'нет') + '.');
+        + ', ликвидация при ' + pText(aft.liqP) + ', безубыток в BTC ' + beText(aft)
+        + ', в долларах ' + pText(aft.beUsd) + '. ' + $('capLim').textContent);
     }
     refreshNote();
   }
