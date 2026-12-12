@@ -1,6 +1,6 @@
-import {venues,presets} from './config.js';
+import {venues,examples} from './config.js';
 
-export function initCalculator(onTransfer) {
+export function initCalculator() {
   const pane = document.getElementById('calculatorPane');
   const $ = id => document.getElementById('calc-' + id);
   const KEY = 'btc-loan-v2';
@@ -9,23 +9,25 @@ export function initCalculator(onTransfer) {
     delay: key === 'bybit' ? 93 : null
   }]));
 
-  const MINE = ['btc', 'free', 'debt', 'own'];
+  const amounts = {btc:examples.collateral,free:examples.wallet,debt:examples.debt,own:examples.target,entry:examples.entry};
   const S = {
-    btc: presets.demo.c, free: presets.demo.w, debt: presets.demo.d, own: presets.demo.n, entry: null,
+    btc: null, free: null, debt: null, own: null, entry: null,
     ex: 'binance', mc: null, liq: null, weight: null,
     lv: Object.fromEntries(Object.keys(EX).map(k => [k, { mc: EX[k].mc, liq: EX[k].liq, weight: EX[k].weight }])),
-    buy: 0, back: false, src: 'live', manual: null,
-    mine: Object.fromEntries(MINE.map(k => [k, false]))
+    buy: 0, back: false, src: 'live', manual: null
   };
 
   const isNum = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
   const isLv = v => v === null || (isNum(v) && v <= 100);
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+  function restore() {
+    let d;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); }
+    catch { return false; }
     if (d && typeof d === 'object') {
-      for (const k of ['btc', 'debt']) if (isNum(d[k]) || d[k] === null) S[k] = d[k];
-      for (const k of ['free', 'own']) if (isNum(d[k])) S[k] = d[k];
-      if (isNum(d.entry) && d.entry > 0) S.entry = d.entry;
+      for (const k of Object.keys(amounts)) {
+        const entered = k === 'entry' || d.touched === true || d.mine?.[k] === true || !d.mine && d.touched !== false;
+        S[k] = entered && isNum(d[k]) ? d[k] : null;
+      }
       if (Object.prototype.hasOwnProperty.call(EX, d.ex)) {
         S.ex = d.ex;
         for (const k of Object.keys(EX)) {
@@ -36,12 +38,13 @@ export function initCalculator(onTransfer) {
           }
         }
       }
-      if (d.src === 'manual' && isNum(d.manual) && d.manual > 0) { S.src = 'manual'; S.manual = d.manual; }
-      // touched: признак из прежней версии, когда пример снимался целиком
-      if (d.touched === true) for (const k of MINE) S.mine[k] = true;
-      else if (d.mine && typeof d.mine === 'object') for (const k of MINE) S.mine[k] = d.mine[k] === true;
+      S.manual = d.src === 'manual' && isNum(d.manual) && d.manual > 0 ? d.manual : null;
+      S.src = S.manual ? 'manual' : 'live';
+      return true;
     }
-  } catch (e) {}
+    return false;
+  }
+  restore();
   const loadLevels = () => Object.assign(S, S.lv[S.ex]);
   loadLevels();
   const save = () => {
@@ -92,9 +95,11 @@ export function initCalculator(onTransfer) {
   let live = price ? 'manual' : 'wait';
   const mobile = matchMedia('(max-width: 860px)');
   const form = $('loanForm'), dialog = $('loanDialog');
+  let setup = !(S.btc > 0 && S.debt !== null);
   function moveForm() {
-    if (!mobile.matches && dialog.open) dialog.close();
-    const target = mobile.matches ? $('loanSlot') : $('dock');
+    pane.classList.toggle('setup', setup);
+    if ((!mobile.matches || setup) && dialog.open) dialog.close();
+    const target = mobile.matches && !setup ? $('loanSlot') : $('dock');
     if (form.parentNode !== target) target.append(form);
   }
   function openModal(el) {
@@ -103,45 +108,72 @@ export function initCalculator(onTransfer) {
   }
   mobile.addEventListener('change', moveForm);
   $('openLoan').addEventListener('click', () => openModal(dialog));
-  $('setEntry').addEventListener('click', () => {
+  function editField(id) {
     if (mobile.matches) openModal(dialog);
-    $('entry').focus({ preventScroll: true });
-    $('entry').scrollIntoView({ block: 'center' });
-  });
-  $('transfer').addEventListener('click', () => onTransfer());
-
-  function syncExample(leaving) {
-    const hasExample = MINE.some(k => !S.mine[k]);
-    for (const k of MINE) $(k).classList.toggle('ex', !S.mine[k]);
-    $('exTag').hidden = $('shortDemo').hidden = !hasExample;
-    const hint = $('exHint');
-    hint.hidden = !hasExample && (leaving || !form.contains(document.activeElement));
-    hint.style.visibility = hasExample ? '' : 'hidden';
+    $(id).focus({ preventScroll: true });
+    $(id).scrollIntoView({ block: 'nearest' });
   }
-  form.addEventListener('focusout', e => { if (!form.contains(e.relatedTarget)) syncExample(true); });
+  $('setEntry').onclick=()=>editField('entry');
+  $('setOwn').onclick=()=>editField('own');
 
-  const FIELDS = { btc: [f8, null], free: [f8, 0], debt: [f2, null, true], own: [f8, 0], entry: [f2, null, true],
+  function start() {
+    const bad = !(S.btc > 0) ? 'btc' : S.debt === null ? 'debt' : !(S.weight > 0) ? 'weight' : !(S.liq > 0) ? 'liq' : null;
+    if (bad) {
+      if ($(bad).closest('details')) $('exFold').open = true;
+      set('missing', {btc:'Укажите залог в BTC больше нуля.',debt:'Укажите долг в USDT. Если долга нет, введите 0.',weight:'Укажите долю залога.',liq:'Укажите порог ликвидации.'}[bad]);
+      $('missing').hidden = false;
+      $(bad).setAttribute('aria-invalid','true');
+      $(bad).focus();
+      return;
+    }
+    setup = false;
+    moveForm();
+    window.scrollTo(0,0);
+    $('stateT').focus({preventScroll:true});
+  }
+  $('start').onclick = start;
+  function clear(persist=true){
+    closeNote();
+    for (const key of Object.keys(amounts)) {
+      S[key] = null;
+      show[key]();
+      $(key).removeAttribute('aria-invalid');
+    }
+    S.buy = 0; S.back = false; backEl.checked = false;
+    show.buy();
+    $('exFold').open = false; plan.open = false;
+    $('missing').hidden = true;
+    setup = true;
+    moveForm(); render();
+    if(persist)save();
+  }
+
+  const FIELDS = { btc: [f8, null], free: [f8, null], debt: [f2, null, true], own: [f8, null], entry: [f2, null, true],
     mc: [f2, null], liq: [f2, null], weight: [f2, null], buy: [f8, 0] };
   const show = {};
   for (const k of Object.keys(FIELDS)) {
     const el = $(k), [fmt, empty, money] = FIELDS[k], isLevel = Object.hasOwn(S.lv[S.ex], k);
-    show[k] = () => { el.value = S[k] === null ? '' : fmt(S[k]); };
+    if (k in amounts) el.placeholder = amounts[k];
+    if (k === 'buy') el.placeholder = '0';
+    show[k] = () => { el.value = S[k] === null || k === 'buy' && !S.buy ? '' : fmt(S[k]); };
     show[k]();
     el.addEventListener('input', () => {
       let v = parse(el.value, money);
       if (isLevel && v !== null) v = Math.min(v, 100);
       S[k] = v === null ? empty : v;
       if (isLevel) S.lv[S.ex][k] = S[k];
-      else if (MINE.includes(k)) S.mine[k] = true;
+      $('missing').hidden = true;
+      el.removeAttribute('aria-invalid');
       render(true); if (k !== 'buy') save();
     });
     el.addEventListener('focus', () => el.select());
     el.addEventListener('blur', show[k]);
     el.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.key !== 'Enter' || e.isComposing || k==='entry') return;
       e.preventDefault();
       const next = {btc:'free', free:'debt', debt:'own', own:'entry', weight:'mc', mc:'liq'}[k];
       if (next) $(next).focus();
+      else if (setup) start();
       else if (dialog.open) dialog.close();
       else el.blur();
     });
@@ -165,6 +197,13 @@ export function initCalculator(onTransfer) {
 
   // Ползунок докупки: от нуля до удвоения всех BTC, в залоге и вне его
   const range = $('buyRange'), slider = $('slider'), tile = $('tile');
+  const plan = $('plan');
+  plan.addEventListener('toggle', () => {
+    render();
+    if (plan.open && !pane.hidden) {
+      if (plan.getBoundingClientRect().top >= 0) $('what').scrollIntoView({block:'nearest'});
+    } else if (openNote && plan.contains(openNote)) closeNote();
+  });
   let rMax = 1, rStep = 0.01;
   const niceStep = m => {
     for (const s of [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100]) if (m / s <= 200) return s;
@@ -184,7 +223,7 @@ export function initCalculator(onTransfer) {
   }
   range.addEventListener('input', () => {
     S.buy = +(+range.value).toFixed(8);
-    $('buy').value = f8(S.buy);
+    show.buy();
     render(true);
   });
 
@@ -194,7 +233,7 @@ export function initCalculator(onTransfer) {
     const had = document.activeElement === $('reset');
     S.buy = 0; S.back = false; backEl.checked = false;
     show.buy(); render(true);
-    if (had) range.focus({ preventScroll: true });
+    if (had) $('stateT').focus({ preventScroll: true });
   });
 
   const mcOn = () => S.mc > 0 && S.mc < S.liq;
@@ -241,7 +280,7 @@ export function initCalculator(onTransfer) {
     buy: () => 'Разовый заём доступен под текущий залог при начальном LTV до ' + EX[S.ex].init + T + '%. В серии займов каждый раз добавляют купленные BTC в залог и снова занимают по той же цене. Показан теоретический предел всей серии, включая первый заём. На шкале он отмечен красным, если попадает в её диапазон. Биржа может выдать меньше.',
     free: () => 'Все BTC этого портфеля, которые лежат вне залога. Они входят в остаток и расчёт безубытка, но не влияют на LTV, пока вы не вернёте их в залог.',
     own: () => 'Все свои BTC на старте, включая кошелёк, плюс последующие взносы. Не учитывайте повторно переводы между кошельком и залогом и монеты, купленные на заём.',
-    entry: () => 'Цена одного BTC, по которой вы оцениваете исходный портфель в долларах. Для нескольких взносов используйте средневзвешенную цену. Если оставить поле пустым, долларовый безубыток не рассчитывается.'
+    entry: () => 'Цена одного BTC, по которой вы оцениваете исходный портфель в долларах. Для нескольких взносов используйте средневзвешенную цену. Поле нужно только для безубытка в долларах в разделе «Калькулятор».'
   };
   let openNote = null;
   const closeNote = () => {
@@ -251,7 +290,13 @@ export function initCalculator(onTransfer) {
     openNote = null;
   };
   const refreshNote = () => { if (openNote) document.getElementById(openNote.getAttribute('aria-controls')).textContent = NOTES[openNote.dataset.note](); };
-  pane.addEventListener('click', e => {
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && openNote && openNote.closest('dialog') === e.target.closest('dialog')) {
+      e.preventDefault();
+      closeNote();
+    }
+  });
+  document.addEventListener('click', e => {
     const b = e.target.closest('[data-note]');
     if (!b) return;
     const same = openNote === b;
@@ -268,7 +313,7 @@ export function initCalculator(onTransfer) {
   function render(user) {
     syncRange();
     const ex = EX[S.ex];
-    syncExample();
+    $('clear').hidden = !Object.keys(amounts).some(k => S[k] !== null) && !S.buy && !S.back;
 
     const free = S.free || 0;
     if (!(free > 0) && S.back) { S.back = false; backEl.checked = false; }
@@ -302,10 +347,14 @@ export function initCalculator(onTransfer) {
     const ready = S.btc > 0 && S.debt !== null && L > 0 && S.weight > 0 && price > 0;
     $('graceRow').hidden = !ready || !delayed() || !(S.debt > 0 || buy > 0);
     if ($('graceRow').hidden && openNote?.dataset.note === 'grace') closeNote();
-    $('setEntry').hidden = !ready || !(S.own > 0) || S.entry > 0;
+    $('setEntry').hidden = !ready || S.entry > 0;
+    $('setOwn').hidden = !ready || S.own > 0;
     const on = ready && (buy > 0 || ret > 0);
-    tile.dataset.on = on ? '1' : '0';
+    tile.dataset.on = on || plan.open ? '1' : '0';
     $('reset').hidden = !(buy > 0 || ret > 0);
+    $('miniRisk').hidden = !on && !plan.open;
+    const changes = [buy > 0 && '+' + btcX(buy) + ' на заём', ret > 0 && btcX(ret) + ' с кошелька'].filter(Boolean);
+    set('planSummary', changes.join(' · ') || (free > 0 ? 'Покупка на заём или перевод с кошелька' : 'Покупка на заём'));
     const noPrice = S.src !== 'live' ? 'Введите цену BTC' : live === 'error' ? 'Нет связи, введите цену' : 'Загружаю цену…';
     const stateTitle = !ready
       ? !(price > 0) ? noPrice : !(S.weight > 0) ? 'Укажите долю залога' : !(L > 0) ? 'Задайте порог ликвидации' : 'Введите залог и долг'
@@ -388,12 +437,11 @@ export function initCalculator(onTransfer) {
     // Обе точки безубытка выражены в цене одного BTC. Сравниваем разные цели.
     const beText = p => !(S.own > 0) ? '—' : p.be !== null ? usd(p.be) : p.recovered ? 'Достигнут' : 'Нет';
     const target = level => price >= level ? 'цель достигнута' : level / price < 1.0005 ? 'до цели < 0,1 %' : 'до цели ' + rel(level, price);
-    const noOwn = 'укажите свои BTC';
     set('be', beText(aft));
-    set('beSub', !(S.own > 0) ? noOwn : aft.be !== null ? target(aft.be) : 'цель ' + btc(S.own));
+    set('beSub', !(S.own > 0) ? '' : aft.be !== null ? target(aft.be) : 'цель ' + btc(S.own));
     set('beWas', on && beText(aft) !== beText(now) ? (now.be !== null ? 'было ' + usd(now.be) : now.recovered ? 'цель достигнута' : 'раньше не было') : '');
     set('beUsd', pText(aft.beUsd));
-    set('beUsdSub', !(S.own > 0) ? noOwn : aft.beUsd === null ? '' : target(aft.beUsd));
+    set('beUsdSub', !(S.own > 0) && S.entry > 0 ? 'нужны вложенные BTC' : aft.beUsd === null ? '' : target(aft.beUsd));
     set('beUsdWas', on && pText(aft.beUsd) !== pText(now.beUsd) ? 'было ' + pText(now.beUsd) : '');
 
     // Продажа по цене покупки взаимно погашает докупку и добавочный долг.
@@ -446,8 +494,30 @@ export function initCalculator(onTransfer) {
 
   moveForm(); showEx(); render();
   return {
+    activate(main) {
+      closeNote();
+      $('missing').hidden=true;
+      if(main){
+        setup=!(S.btc>0 && S.debt!==null);
+        moveForm();
+      }
+    },
+    finish() { if (setup) start(); else if (dialog.open) dialog.close(); else $('entry').blur(); },
+    clear,
+    watch(onChange) {
+      window.addEventListener('storage',e=>{
+        if(e.key!==KEY)return;
+        const filled=Object.keys(amounts).some(k=>S[k]!==null);
+        if(!restore())return;
+        const empty=filled&&Object.keys(amounts).every(k=>S[k]===null);
+        for (const key of Object.keys(amounts)) show[key]();
+        loadLevels();showEx();
+        if(empty)clear(false);
+        onChange(empty);
+      });
+    },
     source: () => ({ ex: S.ex, manual: S.src === 'manual' ? S.manual : null }),
-    position: () => ({ ...S }),
+    position: () => ({ ...S, free: S.free ?? 0 }),
     onQuote({ex, p, status, mode}, user = false) {
       if (ex !== S.ex) {
         S.ex = ex;

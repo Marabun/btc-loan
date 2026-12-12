@@ -21,8 +21,5 @@ export function venueDefaults(ex,product){
   const market=conditions(ex,product);
   return Object.fromEntries(profileKeys.map(k=>[k,market[k]]));
 }
-export const presets={
-  demo:{c:1.8,w:0.6,n:2,d:40000,stress:0.7,take:1.5},
-  small:{c:0.25,w:0.1,n:0.3,ltv:0.48,stress:0.64,take:1.6}
-};
+export const examples={collateral:'1,8',wallet:'0',debt:'40 000',target:'2',entry:'50 000'};
 export const defaultCosts={product:'flex',pad:5,rate:9,days:0,fee:0};

@@ -5,15 +5,16 @@ export const markup=`
  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5m-16 11 5.2-1.1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4.1 15.8Z"/></symbol>
  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+ <symbol id="i-levels" viewBox="0 0 24 24"><path d="m3 7 4-4 4 4M7 3v17m6-3 4 4 4-4M17 21V4"/></symbol>
  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9a2.5 2.5 0 0 1 4.9.4c0 2.2-2.5 2.1-2.5 4.1M12 17v.1"/></symbol>
  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+ <symbol id="i-erase" viewBox="0 0 24 24"><path d="m3 13 9.5-9.5a2 2 0 0 1 2.8 0l5.2 5.2a2 2 0 0 1 0 2.8L11 21H8l-5-5a2.1 2.1 0 0 1 0-3Zm4-4 8 8m-4 4h10"/></symbol>
  <symbol id="i-safe" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8 12 3 3 5-6"/></symbol>
  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m10.5 4-8 14a1.8 1.8 0 0 0 1.6 2.5h15.8a1.8 1.8 0 0 0 1.6-2.5l-8-14a1.75 1.75 0 0 0-3 0ZM12 10v4m0 3v.1"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
- <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8Zm0 0"/><path d="M21 12h-5a2 2 0 0 0 0 4h5Z"/></symbol>
 </svg>
 <header class="wrap top">
  <div class="brand"><span class="coin" aria-hidden="true">₿</span><h1>Заём под BTC</h1></div>
@@ -26,50 +27,52 @@ export const markup=`
 <main class="wrap">
  <section class="market panel" aria-label="Курс и биржа">
   <div class="quote">
-    <div class="quoteBody">
-     <div class="pair"><b>BTC / USDT</b><span id="feed" role="status">Загрузка</span><time id="stamp"></time></div>
-     <button id="price" aria-label="Настроить цену BTC"><span id="amount">—</span><svg><use href="#i-edit"/></svg></button>
-    </div>
+   <div class="pair"><b>BTC / USDT</b><span id="feed" role="status">Загрузка</span></div>
+   <button id="price" aria-label="Настроить цену BTC" aria-haspopup="dialog"><span id="amount">—</span><svg aria-hidden="true"><use href="#i-edit"/></svg></button>
   </div>
-  <div class="marketAct">
-    <span class="quiet" id="feedHint">Спотовая цена</span>
-    <fieldset class="switch" aria-label="Биржа">
-     <input id="binance" type="radio" name="exchange" value="binance" checked><label for="binance"><svg viewBox="0 0 24 24" class="diamond" aria-hidden="true"><path d="m12 1 7 7-2.6 2.6L12 6.2l-4.4 4.4L5 8Zm-8.5 8 3 3-3 3-3-3Zm17 0 3 3-3 3-3-3ZM12 9l3 3-3 3-3-3Zm0 14-7-7 2.6-2.6 4.4 4.4 4.4-4.4L19 16Z"/></svg>Binance</label>
-     <input id="bybit" type="radio" name="exchange" value="bybit"><label for="bybit"><i class="bars" aria-hidden="true"></i>Bybit</label>
-    </fieldset>
-  </div>
+  <label class="picker exchange">
+   <svg viewBox="0 0 24 24" class="diamond" aria-hidden="true"><path d="m12 1 7 7-2.6 2.6L12 6.2l-4.4 4.4L5 8Zm-8.5 8 3 3-3 3-3-3Zm17 0 3 3-3 3-3-3ZM12 9l3 3-3 3-3-3Zm0 14-7-7 2.6-2.6 4.4 4.4 4.4-4.4L19 16Z"/></svg>
+   <i class="bars" aria-hidden="true"></i>
+   <select id="exchange" aria-label="Биржа"><option value="binance">Binance</option><option value="bybit">Bybit</option></select>
+   <svg aria-hidden="true"><use href="#i-down"/></svg>
+  </label>
   <div id="feedError" class="notice warn" hidden></div>
  </section>
  <section id="calculatorPane" aria-label="Калькулятор займа" hidden>
 <div class="layout">
  <aside class="position" aria-label="Данные займа">
   <button id="calc-openLoan" class="panel mobileLoan" aria-haspopup="dialog" aria-controls="calc-loanDialog">
-   <span class="titleline"><b>Позиция</b><span class="badge" id="calc-shortDemo">Пример</span><span class="action">Изменить <svg aria-hidden="true"><use href="#i-edit"/></svg></span></span>
+   <span class="titleline"><b>Позиция</b><span class="action">Изменить <svg aria-hidden="true"><use href="#i-edit"/></svg></span></span>
    <span id="calc-posSum" class="sub"></span>
    <span id="calc-miniRisk" class="miniRisk"></span>
   </button>
   <div id="calc-dock">
    <div class="panel formbox" id="calc-loanForm">
-    <div class="flex formTitle"><h2>Позиция</h2><span class="badge" id="calc-exTag">Пример</span></div>
-    <p class="hint" id="calc-exHint">Серые числа взяты из примера. Введите свои.</p>
+    <div id="baseFields">
+    <div class="flex formTitle">
+     <h2>Общая позиция</h2>
+     <button class="clearPosition" id="calc-clear" aria-label="Очистить общую позицию" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-erase"/></svg><span>Очистить</span></button>
+    </div>
+    <p class="hint setupOnly" id="baseHint"></p>
     <label class="field"><span>В залоге</span><span class="value"><input id="calc-btc" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>BTC</small></span></label>
     <div class="field">
-     <span><label for="calc-free">На кошельке</label><button class="calcInfo" data-note="free" aria-expanded="false" aria-controls="calc-n-free" aria-label="Монеты вне залога"><svg aria-hidden="true"><use href="#i-help"/></svg></button></span>
-     <label class="value" for="calc-free"><input id="calc-free" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>BTC</small></label>
+     <span><button class="calcInfo" data-note="free" aria-expanded="false" aria-controls="calc-n-free" aria-label="Монеты вне залога"><span id="calc-label-free">На кошельке</span><svg aria-hidden="true"><use href="#i-help"/></svg></button></span>
+     <label class="value" for="calc-free"><input id="calc-free" aria-labelledby="calc-label-free" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>BTC</small></label>
     </div>
     <p class="notice" id="calc-n-free" hidden></p>
     <label class="field"><span>Долг</span><span class="value"><input id="calc-debt" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>USDT</small></span></label>
-    <div class="sectionLabel">За всё время</div>
+    <div class="sectionLabel">Для расчёта безубытка</div>
     <div class="field">
-     <span><label for="calc-own">Вложено своих</label><button class="calcInfo" data-note="own" aria-expanded="false" aria-controls="calc-n-own" aria-label="Какие BTC считать своими"><svg aria-hidden="true"><use href="#i-help"/></svg></button></span>
-     <label class="value" for="calc-own"><input id="calc-own" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>BTC</small></label>
+     <span><button class="calcInfo" data-note="own" aria-expanded="false" aria-controls="calc-n-own" aria-label="Какие BTC считать своими"><span id="calc-label-own">Вложено своих</span><svg aria-hidden="true"><use href="#i-help"/></svg></button></span>
+     <label class="value" for="calc-own"><input id="calc-own" aria-labelledby="calc-label-own" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>BTC</small></label>
     </div>
     <p class="notice" id="calc-n-own" hidden></p>
     <div class="field">
-     <span><label for="calc-entry">Цена входа</label><button class="calcInfo" data-note="entry" aria-expanded="false" aria-controls="calc-n-entry" aria-label="Как указать цену входа"><svg aria-hidden="true"><use href="#i-help"/></svg></button></span>
-     <label class="value" for="calc-entry"><input id="calc-entry" placeholder="за 1 BTC" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>$</small></label>
+     <span><button class="calcInfo" data-note="entry" aria-expanded="false" aria-controls="calc-n-entry" aria-label="Как указать цену входа"><span id="calc-label-entry">Цена входа</span><svg aria-hidden="true"><use href="#i-help"/></svg></button></span>
+     <label class="value" for="calc-entry"><input id="calc-entry" aria-labelledby="calc-label-entry" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>$</small></label>
     </div>
     <p class="notice" id="calc-n-entry" hidden></p>
+    </div>
     <details id="calc-exFold">
      <summary><svg aria-hidden="true"><use href="#i-tune"/></svg><span>Пороги Flex<small id="calc-exSum"></small></span><svg aria-hidden="true"><use href="#i-down"/></svg></summary>
      <label class="field" id="calc-weightRow" hidden><span>Учёт залога</span><span class="value"><input id="calc-weight" inputmode="decimal" autocomplete="off" enterkeyhint="next"><small>%</small></span></label>
@@ -86,18 +89,20 @@ export const markup=`
      <div class="detailLine"><span>Маржин-колл</span><b id="calc-nowMc"></b></div>
      <div class="detailLine"><span>Ликвидация</span><b id="calc-nowLiq"></b></div>
     </div>
+    <p class="notice warn" role="alert" id="calc-missing" hidden></p>
+    <button class="primary start setupOnly" id="calc-start">Рассчитать<svg aria-hidden="true"><use href="#i-next"/></svg></button>
    </div>
   </div>
  </aside>
  <div class="workspace">
   <section class="result" id="calc-tile" aria-labelledby="calc-stateT">
    <div class="flex resultTop">
-    <h2 id="calc-stateT">Сейчас</h2>
+    <h2 id="calc-stateT" tabindex="-1">Сейчас</h2>
     <button id="calc-reset" hidden><svg aria-hidden="true"><use href="#i-reset"/></svg>Сбросить</button>
    </div>
    <div class="keyMetrics">
     <div>
-     <button class="calcLabel" data-note="ltv" aria-expanded="false" aria-controls="calc-noteA">LTV<svg aria-hidden="true"><use href="#i-help"/></svg></button>
+     <button class="calcLabel" data-note="ltv" aria-expanded="false" aria-controls="calc-noteA"><span>LTV</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
      <strong id="calc-ltv">—</strong><span id="calc-ltvWas"></span>
     </div>
     <div>
@@ -112,26 +117,28 @@ export const markup=`
    <p class="calcNote" id="calc-noteA" hidden></p>
    <div class="calcPair">
     <div>
-     <button class="calcLabel" data-note="mc" aria-expanded="false" aria-controls="calc-noteB"><i class="mid"></i>Маржин-колл<svg aria-hidden="true"><use href="#i-help"/></svg></button>
+     <button class="calcLabel" data-note="mc" aria-expanded="false" aria-controls="calc-noteB"><i class="mid"></i><span>Маржин-колл</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
      <b id="calc-mcP">—</b><small id="calc-mcSub"></small><small class="calcWas" id="calc-mcWas"></small>
     </div>
     <div>
-     <button class="calcLabel" data-note="liq" aria-expanded="false" aria-controls="calc-noteB"><i class="low"></i>Ликвидация<svg aria-hidden="true"><use href="#i-help"/></svg></button>
+     <button class="calcLabel" data-note="liq" aria-expanded="false" aria-controls="calc-noteB"><i class="low"></i><span>Ликвидация</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
      <b id="calc-liqP">—</b><small id="calc-liqSub"></small><small class="calcWas" id="calc-liqWas"></small>
     </div>
    </div>
    <div id="calc-graceRow" class="flex" hidden>
-    <button class="calcLabel" data-note="grace" aria-expanded="false" aria-controls="calc-noteB">Отсрочка до 24 ч · 93 %<svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    <button class="calcLabel" data-note="grace" aria-expanded="false" aria-controls="calc-noteB"><span>Отсрочка до 24 ч · 93 %</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
     <b id="calc-graceP">—</b>
    </div>
    <p class="calcNote" id="calc-noteB" hidden></p>
    <div class="calcPair calcDivider">
     <div>
-     <button class="calcLabel" data-note="be" aria-expanded="false" aria-controls="calc-noteBe">Безубыток в BTC<svg aria-hidden="true"><use href="#i-help"/></svg></button>
-     <b id="calc-be">—</b><small id="calc-beSub"></small><small class="calcWas" id="calc-beWas"></small>
+     <button class="calcLabel" data-note="be" aria-expanded="false" aria-controls="calc-noteBe"><span>Безубыток в BTC</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+     <b id="calc-be">—</b><small id="calc-beSub"></small>
+     <button id="calc-setOwn" aria-controls="calc-own" hidden>Указать свои BTC</button>
+     <small class="calcWas" id="calc-beWas"></small>
     </div>
     <div>
-     <button class="calcLabel" data-note="beUsd" aria-expanded="false" aria-controls="calc-noteBe" aria-label="Безубыток в долларах">Безубыток в $<svg aria-hidden="true"><use href="#i-help"/></svg></button>
+     <button class="calcLabel" data-note="beUsd" aria-expanded="false" aria-controls="calc-noteBe" aria-label="Безубыток в долларах"><span>Безубыток в $</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
      <b id="calc-beUsd">—</b><small id="calc-beUsdSub"></small>
      <button id="calc-setEntry" aria-controls="calc-entry" hidden>Указать цену входа</button>
      <small class="calcWas" id="calc-beUsdWas"></small>
@@ -139,21 +146,21 @@ export const markup=`
    </div>
    <p class="calcNote" id="calc-noteBe" hidden></p>
    <div class="calcDivider">
-    <button class="calcLabel" data-note="left" aria-expanded="false" aria-controls="calc-noteLeft">Если закрыть долг сейчас<svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    <button class="calcLabel" data-note="left" aria-expanded="false" aria-controls="calc-noteLeft"><span>Если закрыть долг сейчас</span><svg aria-hidden="true"><use href="#i-help"/></svg></button>
     <div class="calcPair">
      <div><b id="calc-left">—</b><small id="calc-leftSub"></small></div>
      <div><b id="calc-leftUsd">—</b><small id="calc-leftUsdSub"></small></div>
     </div>
    </div>
    <p class="calcNote" id="calc-noteLeft" hidden></p>
-   <div class="resultButtons">
-    <button id="calc-transfer" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-compare"/></svg>Сравнить в сценариях</button>
-   </div>
   </section>
-  <section class="panel explore" id="calc-what" aria-labelledby="calc-buyL">
+  <section class="panel explore" id="calc-what" aria-label="Докупка и залог">
+   <details id="calc-plan">
+    <summary><svg aria-hidden="true"><use href="#i-tune"/></svg><span>Докупка и залог<small id="calc-planSummary"></small></span><svg aria-hidden="true"><use href="#i-down"/></svg></summary>
+    <div class="planFields">
    <div class="flex">
-    <h2 id="calc-buyL"><label for="calc-buy">Докупка</label><button class="calcInfo" data-note="buy" aria-expanded="false" aria-controls="calc-noteC" aria-label="Как работает докупка на заём"><svg aria-hidden="true"><use href="#i-help"/></svg></button></h2>
-    <label for="calc-buy" class="value"><input id="calc-buy" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>BTC</small></label>
+    <h2 id="calc-buyL"><button class="calcInfo" data-note="buy" aria-expanded="false" aria-controls="calc-noteC" aria-label="Как работает докупка на заём"><span id="calc-label-buy">Докупка</span><svg aria-hidden="true"><use href="#i-help"/></svg></button></h2>
+    <label for="calc-buy" class="value"><input id="calc-buy" aria-labelledby="calc-label-buy" inputmode="decimal" autocomplete="off" enterkeyhint="done"><small>BTC</small></label>
    </div>
    <p class="notice" id="calc-noteC" hidden></p>
    <div id="calc-slider">
@@ -164,15 +171,17 @@ export const markup=`
     <div><small>Разовый заём</small><b id="calc-onceBtc">—</b><small id="calc-onceUsd"></small></div>
     <div><small>Серия займов</small><b id="calc-multiBtc">—</b><small id="calc-multiUsd"></small></div>
    </div>
-   <p class="hint" id="calc-capLim"></p><p class="hint" id="calc-capFx"></p>
    <label class="flex" id="calc-backRow" hidden>
     <span id="calc-backLbl">Вернуть BTC в залог</span>
     <input id="calc-back" type="checkbox" role="switch">
    </label>
+    </div>
+   </details>
+   <p class="hint" id="calc-capFx"></p><p class="hint" id="calc-capLim"></p>
   </section>
  </div>
 </div>
-<footer>Калькулятор хранит позицию и настройки в этом браузере. Суммы не отправляются на сервер. Расчёт без комиссий и будущих процентов. 1 USDT ≈ 1 USD. Биржа использует индексную цену. Пороги и лимиты проверьте в своём займе.</footer>
+<footer>Расчёт без комиссий и будущих процентов. <button data-guide>О расчёте и данных</button></footer>
 <div id="calc-live" role="status" aria-atomic="true"></div>
 <dialog id="calc-loanDialog" aria-label="Позиция и условия займа">
  <div class="modalHead"><h2>Параметры расчёта</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
@@ -190,8 +199,10 @@ export const markup=`
   <h3>Безубыток</h3>
   <p>Первый курс показывает, когда после погашения долга останется столько BTC, сколько вы вложили. Второй показывает, когда восстановится стоимость ваших вложений в долларах. Расчёт не включает будущие проценты и комиссии.</p>
   <h3>Докупка</h3>
-  <p>Сдвиньте ползунок или введите количество BTC. Весь новый заём идёт на покупку монет, которые сразу попадают в залог. Переключатель переносит в залог все BTC с кошелька. Сброс отменяет эти два действия.</p>
-  <p>Калькулятор сохраняет в этом браузере позицию и настройки, кроме докупки и перевода с кошелька. Чтобы проверить несколько вариантов с процентами и расходами, нажмите «Сравнить в сценариях».</p>
+  <p>Откройте «Докупка и залог». Сдвиньте ползунок или введите количество BTC. Весь новый заём идёт на покупку монет, которые сразу попадают в залог. Переключатель переносит в залог все BTC с кошелька. Сброс отменяет эти два действия.</p>
+  <h3>Данные и допущения</h3>
+  <p>Суммы не отправляются на сервер. Расчёт предполагает 1 USDT ≈ 1 USD. Пороги и лимиты проверьте в своём займе.</p>
+  <p>Оба раздела используют одну позицию, биржу и курс. Изменения сохраняются в этом браузере. Пробная покупка и перевод с кошелька остаются в калькуляторе до перезагрузки. В «Сценариях» можно сравнить несколько вариантов с процентами и расходами.</p>
  </div>
 </dialog>
  </section>
@@ -199,35 +210,23 @@ export const markup=`
  <div class="layout">
   <aside class="position" id="position">
    <button id="openLoan" class="panel mobileLoan" aria-haspopup="dialog">
-    <span class="titleline"><b>Позиция</b><span class="badge" id="shortDemo">Пример</span><span class="action">Изменить <svg><use href="#i-edit"/></svg></span></span>
+    <span class="titleline"><b>Позиция</b><span class="action">Изменить <svg><use href="#i-edit"/></svg></span></span>
     <span id="loanSummary" class="sub">Получаем цену…</span>
     <span id="miniRisk" class="miniRisk"></span>
    </button>
    <div id="dock">
     <div class="panel formbox" id="loanForm">
-     <div class="flex formTitle"><h2>Позиция</h2>
-      <label class="picker"><select id="example" aria-label="Набор значений"><option value="demo">Пример 1</option><option value="small">Пример 2</option><option value="custom" disabled>Свои данные</option></select><svg><use href="#i-down"/></svg></label>
-     </div>
-     <p class="hint" id="demoHint">В примере используются условные суммы.</p>
-     <button class="link" id="importPosition" aria-haspopup="dialog"><svg><use href="#i-wallet"/></svg>Взять из калькулятора</button>
-     <div id="coreFields"></div>
-     <div class="sectionLabel">Курсы для проверки</div>
-     <div id="testFields"></div>
-     <details id="settings">
-      <summary><svg><use href="#i-tune"/></svg><span>Условия займа<small id="costs"></small></span><svg><use href="#i-down"/></svg></summary>
-      <label class="picker productPicker"><select id="loanType" aria-label="Тип займа"><option value="flex">Flex · бессрочный</option><option value="fixed">Фиксированная ставка</option></select><svg><use href="#i-down"/></svg></label>
-      <p class="hint" id="typeHint"></p>
-      <div id="rateFields"></div>
-      <label class="field" id="termField" hidden><span>Срок займа</span><span class="picker"><select id="fixedTerm"></select><svg><use href="#i-down"/></svg></span></label>
-      <div id="estimate" hidden></div>
-      <div id="riskFields"></div>
-      <div class="flex"><h3 id="termsTitle">Пороги</h3><button class="textBtn" id="defaults">По бирже</button></div>
-      <div id="thresholdFields"></div>
-      <p class="hint" id="termsHint"></p>
+     <details id="testPrices">
+      <summary><svg aria-hidden="true"><use href="#i-levels"/></svg><span>Цель и цены<small id="checkLevels"></small></span><svg aria-hidden="true"><use href="#i-down"/></svg></summary>
+      <div id="goalField"></div>
+      <p class="hint" id="goalHint"></p>
+      <button class="link" id="useOwn" hidden>Приравнять к вложениям</button>
+      <div id="testFields"></div>
      </details>
+     <button id="startTerms" class="setupOnly" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-tune"/></svg><span>Условия займа<small id="startRate"></small></span><svg aria-hidden="true"><use href="#i-next"/></svg></button>
      <div id="inputError" class="notice warn" role="alert" hidden></div>
      <div id="loanNow"></div>
-     <button class="link muted reset" id="reset"><svg><use href="#i-reset"/></svg>Вернуть пример</button>
+     <button class="primary start setupOnly" id="start">Рассчитать сценарии<svg aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
    </div>
   </aside>
@@ -246,7 +245,7 @@ export const markup=`
       </div>
      </div>
      <div class="flex horizon">
-      <button id="editTerms" aria-label="Изменить тип займа и ставку"><svg><use href="#i-tune"/></svg><span id="rateSummary"></span></button>
+      <button id="editTerms" aria-haspopup="dialog" aria-controls="termsDialog"><svg aria-hidden="true"><use href="#i-tune"/></svg><span id="rateSummary"></span></button>
       <label class="picker periodPick"><select id="period" aria-label="Период прогноза"></select><svg><use href="#i-down"/></svg></label>
      </div>
      <div id="metrics"></div>
@@ -283,23 +282,42 @@ export const markup=`
    </div>
   </div>
  </div>
- <footer>Сценарии остаются в этой вкладке до перезагрузки. Введённые суммы не отправляются на сервер. Для расчёта используется спотовая цена. Индексную цену и точные условия проверьте на бирже.</footer>
+ <footer>Позиция сохранится. Настройки сценариев сбросятся при обновлении. <button data-guide>О расчёте и данных</button></footer>
  </section>
 </main>
-<dialog id="transferDialog" aria-label="Перенос позиции">
- <div class="modalHead"><h2>Позиция в сценариях</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
- <div class="modalBody"><p class="sub" id="transferText"></p><div id="transferSummary"></div><p class="notice warn" id="transferWarning" hidden></p></div>
- <div class="modalFoot"><button class="outline" data-close id="cancelTransfer">Отмена</button><button class="primary" id="confirmTransfer">Перенести</button></div>
+<dialog id="clearDialog" aria-labelledby="clearHeading" aria-describedby="clearCopy">
+ <div class="modalHead"><h2 id="clearHeading">Очистить общую позицию?</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+ <div class="modalBody"><p class="sub" id="clearCopy"></p></div>
+ <div class="modalFoot"><button class="outline" data-close autofocus>Отмена</button><button class="primary" id="clearConfirm">Очистить</button></div>
 </dialog>
-<dialog id="loanDialog" aria-label="Позиция и условия займа">
- <div class="modalHead"><h2>Параметры расчёта</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
+<dialog id="loanDialog" aria-label="Позиция и цель">
+ <div class="modalHead"><h2>Позиция и цель</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody" id="loanSlot"></div>
  <div class="modalFoot"><button class="primary" id="loanDone">Готово</button></div>
+</dialog>
+<dialog id="termsDialog" aria-labelledby="termsHeading">
+ <div class="modalHead"><h2 id="termsHeading">Условия займа</h2><button class="icon" data-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+ <div class="modalBody">
+  <label class="picker productPicker"><select id="loanType" aria-label="Тип займа"><option value="flex">Flex · бессрочный</option><option value="fixed">Фиксированная ставка</option></select><svg aria-hidden="true"><use href="#i-down"/></svg></label>
+  <p class="hint" id="typeHint"></p>
+  <div id="rateFields"></div>
+  <label class="field" id="termField" hidden><span>Срок займа</span><span class="picker"><select id="fixedTerm"></select><svg aria-hidden="true"><use href="#i-down"/></svg></span></label>
+  <div id="estimate" hidden></div>
+  <div id="riskFields"></div>
+  <details id="settings">
+   <summary><span id="termsTitle">Пороги</span><svg aria-hidden="true"><use href="#i-down"/></svg></summary>
+   <div id="thresholdFields"></div>
+   <p class="hint" id="termsHint"></p>
+   <button class="link" id="defaults"><svg aria-hidden="true"><use href="#i-reset"/></svg>Вернуть пороги биржи</button>
+  </details>
+ </div>
+ <div class="modalFoot"><p class="notice warn" role="alert" id="termsError" hidden></p><button class="primary" id="termsDone">Готово</button></div>
 </dialog>
 <dialog id="quoteDialog" aria-label="Выбор цены">
  <div class="modalHead"><h2>Цена BTC</h2><button class="icon" data-close aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div>
  <div class="modalBody">
   <p class="sub" id="quoteHint"></p>
+  <p class="hint" id="quoteTime">Котировка получена в <time id="stamp"></time> по местному времени</p>
   <label class="vertical">Курс для расчёта, $<input id="manual" autocomplete="off" inputmode="decimal" enterkeyhint="done"></label>
   <p class="bad" role="alert" id="manualError"></p>
  </div>
@@ -330,9 +348,10 @@ export const markup=`
   <h3>Позиция и цель</h3>
   <p>Укажите залог, BTC вне залога и долг с уже начисленными процентами. Цель — сколько монет вы хотите оставить после погашения. Переводы с кошелька не увеличивают общее число BTC.</p>
   <h3>Цены</h3>
-  <p>Источник — спот BTC/USDT выбранной биржи. Курс обновляется каждые 5 секунд. Нажмите на цену, чтобы зафиксировать её или вернуться к котировкам. Смена биржи включает живой курс и меняет условия займа.</p>
-  <p>Переключение разделов сохраняет каждый расчёт в текущей вкладке. Для копирования нажмите «Взять из калькулятора» в разделе «Позиция». Скопируются текущие суммы, биржа, источник цены и пороги. Пробные покупки останутся в основном калькуляторе. После перезагрузки сценарии вернутся к примеру.</p>
-  <p>Цена выхода нужна для расчёта остатка монет. Цена падения проверяет риск. Запас в 5 % означает, что маржин-колл должен быть на 5 % ниже цены падения. Значения из примеров не предсказывают рынок.</p>
+  <p>Источник — спот BTC/USDT выбранной биржи. Курс обновляется каждые 5 секунд. Нажмите на цену, чтобы зафиксировать её или вернуться к котировкам. Смена биржи включает живой курс и меняет условия займа. Индексную цену и условия проверьте на бирже.</p>
+  <p>Нажмите на подчёркнутую сумму в карточке сценария, чтобы изменить цену выхода, цель в BTC или цену падения. Введённые суммы не отправляются на сервер.</p>
+  <p>Позиция, биржа и курс общие для обоих разделов. Изменения сохраняются в этом браузере. В «Цель и цены» можно задать другую цель возврата. Она не меняет вложенные BTC. После обновления страницы цель снова равна вложенным BTC, настройки сценариев и пробные шаги сбрасываются.</p>
+  <p>Цена выхода нужна для расчёта остатка монет. Цена падения проверяет риск. Начальные уровни для проверки заданы на 30 % ниже и 50 % выше исходной цены. Их можно изменить. Запас в 5 % означает, что маржин-колл должен быть на 5 % ниже цены падения.</p>
   <h3>Сценарии</h3>
   <p>Выберите вариант или листайте стрелками. Белая черта на шкале отмечает цену падения, кружок — курс последнего шага или исходный курс. В разделе «Позиция» показан риск сейчас.</p>
   <p>Во вкладке «Шаги» можно изменить покупки. Все приобретённые монеты добавляются в залог. Вкладка «Залог» отдельно проверяет перевод монет из исходного кошелька с покупкой по исходному курсу.</p>
@@ -347,7 +366,7 @@ export const markup=`
   <p>Предполагается одинаковый срок для всех новых займов, погашение вовремя и доступность заявок. Смешанные ставки, продление и штрафы не учитываются. Для оценки риска все суммы и BTC складываются. Если на бирже займы изолированы, проверьте каждый залог отдельно.</p>
   <h3>Риск и ограничения</h3>
   <p>LTV — отношение долга к учитываемой стоимости залога. Курс срабатывания порога равен долгу, делённому на количество BTC в залоге, долю учёта и порог. При маржин-колле биржа может потребовать пополнить залог или вернуть часть долга. При ликвидации результат продажи заранее неизвестен.</p>
-  <p>Для Binance Flex в модели лимит займа 6,5 млн USDT и залога 15 млн USD. Для фиксированного займа Binance приняты минимум заявки 50 000 и лимит 150 млн USDT. Доля учёта BTC задаётся вручную. При залоге свыше 750 млн USD проверьте ступенчатые коэффициенты.</p>
+  <p>Для Binance Flex в модели лимит займа 6,5 млн USDT и залога 15 млн USD. Для фиксированного займа Binance приняты минимум заявки 50 000 и лимит 150 млн USDT. Доля учёта BTC задаётся вручную. При залоге свыше 750 млн USD проверьте ступенчатые коэффициенты.</p>
   <p>Для Bybit учтена доля стоимости BTC, индивидуальные лимиты не моделируются. Укажите весь залог и все долги по криптозаймам с обеспечением только в BTC. При стандартных порогах Bybit с 93 % LTV возможна отсрочка до 24 часов, с 95 % — немедленная ликвидация.</p>
   <p>Повторные займы предполагают, что каждая покупка попадает в залог до следующего займа и курс не меняется. Лимиты биржи, задержки внесения средств, изменения ставок и курс исполнения могут повлиять на результат.</p>
   <p><a href="https://www.binance.com/en/support/faq/detail/1c9dddb774054983992b8977ae36577a" target="_blank" rel="noreferrer">Binance Flex</a> · <a href="https://www.binance.com/en/support/faq/detail/ef79793754c74ea3976169b2be426424" target="_blank" rel="noreferrer">Binance Fixed</a> · <a href="https://www.bybit.com/en/help-center/article/Introduction-to-Crypto-Loans" target="_blank" rel="noreferrer">Условия Bybit</a></p>

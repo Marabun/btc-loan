@@ -5,7 +5,7 @@ export function initMarket(change){
 const A={ex:'binance',p:null};
 let mode='live',status='wait',stamp=null,revision=0,request=null,retryTimer;
 function notify(user=false){
-  $(A.ex).checked=true;
+  $('exchange').value=A.ex;
   updateQuote();
   change({...A,mode,status},user);
 }
@@ -15,11 +15,11 @@ function updateQuote(){
   $('price').setAttribute('aria-label','Цена BTC '+price+'. Изменить источник или ввести цену');
   const label={manual:'Вручную',live:'Онлайн',wait:'Загрузка',stale:'Старая цена',error:'Нет связи'}[status];
   setText('feed',label);$('feed').dataset.state=status;
-  setText('feedHint',mode==='manual'?'Цена зафиксирована':'Спот · обновление каждые 5 с');
-  setText('stamp',stamp?stamp.toLocaleTimeString('ru-RU'):'');
+  $('quoteTime').hidden=!stamp;
+  setText('stamp',stamp?stamp.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');
   const bad=status==='error'||status==='stale';
   $('feedError').hidden=!bad;
-  if(bad)setText('feedError',status==='stale'?'Курс не обновился. Используется последняя цена '+venues[A.ex].name+' на '+$('stamp').textContent+'. Повторяем запрос.':'Нет котировки '+venues[A.ex].name+'. Можно ввести цену вручную или выбрать другую биржу.');
+  if(bad)setText('feedError',status==='stale'?'Курс не обновился. Используется последняя цена '+venues[A.ex].name+' на '+$('stamp').textContent+' по местному времени. Повторяем запрос.':'Нет котировки '+venues[A.ex].name+'. Можно ввести цену вручную или выбрать другую биржу.');
 }
 function stopPolling(){
   revision++;
@@ -72,9 +72,7 @@ document.addEventListener('visibilitychange',()=>{
   if(A.p){status='stale';notify()}
   refresh();
 });
-document.querySelectorAll('input[name="exchange"]').forEach(el=>{
-  el.addEventListener('change',()=>{if(el.checked){A.ex=el.value;startLive()}});
-});
+$('exchange').onchange=e=>{A.ex=e.target.value;startLive()};
 $('manual').onkeydown=e=>{if(e.key==='Enter')manual()};
 $('goLive').onclick=()=>{$('quoteDialog').close();startLive()};
 $('applyPrice').onclick=manual;
@@ -90,5 +88,5 @@ function activate({ex,manual}){
   stopPolling();mode=status='manual';stamp=null;A.p=manual;
   notify();
 }
-return {activate,openQuote,current:()=>({...A,status,mode})};
+return {activate,openQuote};
 }

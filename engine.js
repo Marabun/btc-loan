@@ -58,8 +58,8 @@ export function engine(A){
         errors.push('Размер займа превышает расчётный лимит или доступный залог.');fail=true;break;
       }
       const underMin=q>0&&market.loanMin>0&&Math.min(borrowed,principal(one,P))<market.loanMin;
-      if(underMin)errors.push('Только расчёт. Новый заём на одном из шагов меньше минимума Binance в 50 000 USDT.');
-      else if(multi&&market.loanMin)errors.push('Проверьте, что каждый отдельный заём составляет не менее 50 000 USDT.');
+      if(underMin)errors.push('Только расчёт. Новый заём на одном из шагов меньше минимума Binance в 50 000 USDT.');
+      else if(multi&&market.loanMin)errors.push('Проверьте, что каждый отдельный заём составляет не менее 50 000 USDT.');
       buy=roundBtc(buy+q);spent+=borrowed;
       const st=state(trans,buy,spent,P);
       if(st.C*P>market.pledgeMax){errors.push('Превышен принятый лимит обеспечения.');fail=true;break}
